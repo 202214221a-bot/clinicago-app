@@ -37,9 +37,22 @@ export function useSpecialists(category?: SpecialtyCategory): UseSpecialistsResu
   }, [category]);
 
   const seedDefaults = useCallback(async (): Promise<void> => {
-    await seedDefaultSpecialistsIfEmpty();
-    await loadSpecialists();
-  }, [loadSpecialists]);
+    setLoading(true);
+    setError(null);
+    try {
+      await seedDefaultSpecialistsIfEmpty();
+      const items = await getActiveSpecialists(category);
+      setSpecialists(items);
+    } catch (err: unknown) {
+      const message =
+        err instanceof ClinicServiceError
+          ? err.message
+          : 'No fue posible cargar los especialistas demo.';
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }, [category]);
 
   useEffect(() => {
     void loadSpecialists();

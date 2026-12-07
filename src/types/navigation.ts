@@ -4,11 +4,12 @@ export type AuthStackParamList = {
 };
 
 export type PatientTabParamList = {
-  BookAppointment: undefined;
-  LiveTicket: undefined;
-  History: undefined;
+  PatientHome: undefined;
+  MyAppointments: undefined;
+  PatientProfile: undefined;
 };
 
-export type StaffStackParamList = {
-  StaffDashboard: undefined;
+export type StaffTabParamList = {
+  StaffQueue: undefined;
+  StaffProfile: undefined;
 };

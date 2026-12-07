@@ -26,7 +26,7 @@ export function buildQueueDocumentId(specialistId: string, date: string): string
 }
 
 export function formatTicketCode(ticketNumber: number): string {
-  return `T-${String(ticketNumber).padStart(3, '0')}`;
+  return `CG-${String(ticketNumber).padStart(3, '0')}`;
 }
 
 function sortQueueEntries(entries: QueueEntry[]): QueueEntry[] {

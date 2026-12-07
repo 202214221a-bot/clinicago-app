@@ -163,16 +163,22 @@ export function useVirtualQueue(targetDate: string = getTodayDateString()): UseV
 export interface UsePatientHistoryResult {
   appointments: Appointment[];
   loading: boolean;
+  cancellingAppointmentId: string | null;
   error: string | null;
+  cancelAppointmentById: (appointmentId: string) => Promise<boolean>;
+  clearError: () => void;
 }
 
 /**
- * Suscribe en tiempo real al historial cronológico de citas del paciente.
+ * Suscribe en tiempo real al historial cronológico de citas del paciente
+ * y expone la cancelación atómica para citas activas.
  */
 export function usePatientHistory(): UsePatientHistoryResult {
-  const { userId } = useAuth();
+  const { userId, role } = useAuth();
+  const { isOffline } = useNetworkStatus();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [cancellingAppointmentId, setCancellingAppointmentId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -202,9 +208,46 @@ export function usePatientHistory(): UsePatientHistoryResult {
     };
   }, [userId]);
 
+  const cancelAppointmentById = useCallback(
+    async (appointmentId: string): Promise<boolean> => {
+      if (!userId || !role) {
+        return false;
+      }
+
+      if (isOffline) {
+        setError(OFFLINE_MUTATION_MESSAGE);
+        return false;
+      }
+
+      setCancellingAppointmentId(appointmentId);
+      setError(null);
+      try {
+        await cancelAppointment(appointmentId, userId, role);
+        return true;
+      } catch (err: unknown) {
+        const message =
+          err instanceof ClinicServiceError
+            ? err.message
+            : 'No fue posible cancelar la cita en este momento.';
+        setError(message);
+        return false;
+      } finally {
+        setCancellingAppointmentId(null);
+      }
+    },
+    [userId, role, isOffline]
+  );
+
+  const clearError = useCallback((): void => {
+    setError(null);
+  }, []);
+
   return {
     appointments,
     loading,
+    cancellingAppointmentId,
     error,
+    cancelAppointmentById,
+    clearError,
   };
 }
