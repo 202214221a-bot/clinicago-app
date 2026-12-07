@@ -9,8 +9,12 @@ export const colors = {
   secondary: '#10B981',
   /** Ámbar — fila virtual activa, turno próximo y alertas preventivas */
   accent: '#F59E0B',
+  /** Fondo ámbar suave — tarjetas destacadas de turnos en espera */
+  accentSoft: '#FEF3C7',
   /** Fondo general de pantallas */
   background: '#F8FAFC',
+  /** Fondo exterior responsivo en pantallas anchas / web */
+  webBackdrop: '#F1F5F9',
   /** Superficies: tarjetas, modales, contenedores elevados y tickets digitales */
   surface: '#FFFFFF',
   /** Tipografía principal y alto contraste */
@@ -39,7 +43,7 @@ export const typography = {
   subtitleSize: 18,
   bodySize: 15,
   captionSize: 13,
-  ticketHighlightSize: 36,
+  ticketHighlightSize: 38,
 } as const;
 
 export const theme = {

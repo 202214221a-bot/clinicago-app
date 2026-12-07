@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ClinicServiceError } from '../services/serviceErrors';
-import { getActiveSpecialists, seedDefaultSpecialistsIfEmpty } from '../services/specialistService';
-import { Specialist, SpecialtyCategory } from '../types';
+import {
+  SyncSpecialistsResult,
+  getActiveSpecialists,
+  seedDefaultSpecialistsIfEmpty,
+  syncDemoSpecialists,
+} from '../services/specialistService';
+import { Specialist } from '../types';
 
 export interface UseSpecialistsResult {
   specialists: Specialist[];
@@ -9,12 +14,13 @@ export interface UseSpecialistsResult {
   error: string | null;
   reload: () => Promise<void>;
   seedDefaults: () => Promise<void>;
+  syncSpecialists: () => Promise<SyncSpecialistsResult | null>;
 }
 
 /**
- * Consulta especialistas activos con filtro opcional por categoría médica u odontológica.
+ * Consulta especialistas activos con filtro opcional por especialidad.
  */
-export function useSpecialists(category?: SpecialtyCategory): UseSpecialistsResult {
+export function useSpecialists(specialtyFilter?: string): UseSpecialistsResult {
   const [specialists, setSpecialists] = useState<Specialist[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +29,7 @@ export function useSpecialists(category?: SpecialtyCategory): UseSpecialistsResu
     setLoading(true);
     setError(null);
     try {
-      const items = await getActiveSpecialists(category);
+      const items = await getActiveSpecialists(specialtyFilter);
       setSpecialists(items);
     } catch (err: unknown) {
       const message =
@@ -34,14 +40,14 @@ export function useSpecialists(category?: SpecialtyCategory): UseSpecialistsResu
     } finally {
       setLoading(false);
     }
-  }, [category]);
+  }, [specialtyFilter]);
 
   const seedDefaults = useCallback(async (): Promise<void> => {
     setLoading(true);
     setError(null);
     try {
       await seedDefaultSpecialistsIfEmpty();
-      const items = await getActiveSpecialists(category);
+      const items = await getActiveSpecialists(specialtyFilter);
       setSpecialists(items);
     } catch (err: unknown) {
       const message =
@@ -52,7 +58,27 @@ export function useSpecialists(category?: SpecialtyCategory): UseSpecialistsResu
     } finally {
       setLoading(false);
     }
-  }, [category]);
+  }, [specialtyFilter]);
+
+  const syncSpecialists = useCallback(async (): Promise<SyncSpecialistsResult | null> => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await syncDemoSpecialists();
+      const items = await getActiveSpecialists(specialtyFilter);
+      setSpecialists(items);
+      return result;
+    } catch (err: unknown) {
+      const message =
+        err instanceof ClinicServiceError
+          ? err.message
+          : 'No fue posible sincronizar las especialidades demo.';
+      setError(message);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [specialtyFilter]);
 
   useEffect(() => {
     void loadSpecialists();
@@ -64,5 +90,6 @@ export function useSpecialists(category?: SpecialtyCategory): UseSpecialistsResu
     error,
     reload: loadSpecialists,
     seedDefaults,
+    syncSpecialists,
   };
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MyAppointmentsScreen } from '../screens/patient/MyAppointmentsScreen';
 import { PatientHomeScreen } from '../screens/patient/PatientHomeScreen';
@@ -10,7 +10,7 @@ import { PatientTabParamList } from '../types';
 const Tab = createBottomTabNavigator<PatientTabParamList>();
 
 /**
- * Navegación principal por pestañas para el rol Paciente (patient).
+ * Navegación principal por pestañas para el rol Paciente (patient) con iconografía Ionicons.
  */
 export function PatientTabNavigator(): React.JSX.Element {
   return (
@@ -29,7 +29,9 @@ export function PatientTabNavigator(): React.JSX.Element {
         options={{
           title: 'ClínicaGo',
           tabBarLabel: 'Inicio',
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 16 }}>🏥</Text>,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />
+          ),
         }}
       />
       <Tab.Screen
@@ -38,7 +40,13 @@ export function PatientTabNavigator(): React.JSX.Element {
         options={{
           title: 'Mis Citas',
           tabBarLabel: 'Mis Citas',
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 16 }}>📅</Text>,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'calendar' : 'calendar-outline'}
+              size={size}
+              color={color}
+            />
+          ),
         }}
       />
       <Tab.Screen
@@ -47,7 +55,9 @@ export function PatientTabNavigator(): React.JSX.Element {
         options={{
           title: 'Mi Perfil',
           tabBarLabel: 'Perfil',
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 16 }}>👤</Text>,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
+          ),
         }}
       />
     </Tab.Navigator>

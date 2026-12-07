@@ -79,8 +79,12 @@ export function useVirtualQueue(targetDate: string = getTodayDateString()): UseV
 
   useEffect(() => {
     if (!activeAppointment) {
+      setQueue(null);
       return;
     }
+
+    // Limpiar cola previa al cambiar de especialista o fecha para evitar lecturas cruzadas
+    setQueue(null);
 
     const unsubscribe = subscribeToClinicQueue(
       activeAppointment.specialistId,
@@ -106,14 +110,24 @@ export function useVirtualQueue(targetDate: string = getTodayDateString()): UseV
       return null;
     }
 
-    const turnsAhead = queue
-      ? calculateTurnsAhead(queue.entries, activeAppointment)
+    const matchesActiveSpecialistQueue =
+      queue !== null &&
+      queue.specialistId === activeAppointment.specialistId &&
+      queue.date === activeAppointment.date;
+
+    const turnsAhead = matchesActiveSpecialistQueue
+      ? calculateTurnsAhead(queue.entries, activeAppointment, {
+          specialistId: queue.specialistId,
+          date: queue.date,
+        })
       : 0;
 
     return {
       appointment: activeAppointment,
       turnsAhead,
-      currentServingTicketCode: queue?.currentServingTicketCode ?? null,
+      currentServingTicketCode: matchesActiveSpecialistQueue
+        ? queue.currentServingTicketCode
+        : null,
       isFromCache: isOffline || appointmentFromCache || queueFromCache,
     };
   }, [activeAppointment, queue, isOffline, appointmentFromCache, queueFromCache]);

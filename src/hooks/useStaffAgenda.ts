@@ -38,7 +38,7 @@ export function useStaffAgenda(specialistId: string | null, date: string): UseSt
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!specialistId || !date) {
+    if (!date) {
       setAppointments([]);
       setQueue(null);
       setLoading(false);
@@ -61,6 +61,14 @@ export function useStaffAgenda(specialistId: string | null, date: string): UseSt
         setLoading(false);
       }
     );
+
+    if (!specialistId) {
+      setQueue(null);
+      setQueueFromCache(false);
+      return () => {
+        unsubscribeAgenda();
+      };
+    }
 
     const unsubscribeQueue = subscribeToClinicQueue(
       specialistId,

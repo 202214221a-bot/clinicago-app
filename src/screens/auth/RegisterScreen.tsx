@@ -4,13 +4,15 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
+import { ScreenContainer } from '../../components/ScreenContainer';
 import { useAuth } from '../../hooks/useAuth';
 import { theme } from '../../theme/tokens';
 import { AuthStackParamList, UserRole } from '../../types';
@@ -18,7 +20,7 @@ import { AuthStackParamList, UserRole } from '../../types';
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 /**
- * Pantalla de registro con selección segmentada de rol (Paciente vs Personal Médico / Recepción).
+ * Pantalla de registro con logotipo oficial y selector segmentado de rol.
  */
 export function RegisterScreen({ navigation }: Props): React.JSX.Element {
   const { register, submitting, error, clearError } = useAuth();
@@ -57,23 +59,23 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
 
   return (
     <KeyboardAvoidingView
-      style={styles.root}
+      style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.header}>
-          <Text style={styles.title}>Crear Cuenta en ClínicaGo</Text>
-          <Text style={styles.subtitle}>
-            Elige tu perfil para acceder a la reserva o gestión clínica
-          </Text>
+      <ScreenContainer maxWidth={500} centerContent>
+        <View style={styles.logoWrapper}>
+          <ClinicaGoLogo size="md" showSubtitle />
         </View>
 
         <View style={styles.card}>
+          <Text style={styles.title}>Crear Cuenta</Text>
+          <Text style={styles.subtitle}>
+            Elige tu perfil para acceder a la reserva o gestión clínica
+          </Text>
+
           {displayError ? (
             <View style={styles.errorBox}>
+              <Ionicons name="close-circle" size={18} color={theme.colors.error} />
               <Text style={styles.errorText}>{displayError}</Text>
             </View>
           ) : null}
@@ -88,6 +90,11 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
               onPress={() => setSelectedRole('patient')}
               disabled={submitting}
             >
+              <Ionicons
+                name="person"
+                size={16}
+                color={selectedRole === 'patient' ? theme.colors.surface : theme.colors.primary}
+              />
               <Text
                 style={[
                   styles.roleOptionText,
@@ -106,6 +113,11 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
               onPress={() => setSelectedRole('staff')}
               disabled={submitting}
             >
+              <Ionicons
+                name="medkit"
+                size={16}
+                color={selectedRole === 'staff' ? theme.colors.surface : theme.colors.primary}
+              />
               <Text
                 style={[
                   styles.roleOptionText,
@@ -192,49 +204,45 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
             <Text style={styles.linkText}>¿Ya tienes cuenta? Inicia sesión</Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </ScreenContainer>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  flex: {
     flex: 1,
-    backgroundColor: theme.colors.background,
   },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
-  header: {
-    marginBottom: theme.spacing.lg,
+  logoWrapper: {
     alignItems: 'center',
-  },
-  title: {
-    color: theme.colors.text,
-    fontSize: theme.typography.titleSize,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  subtitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.bodySize,
-    opacity: 0.75,
-    textAlign: 'center',
-    marginTop: theme.spacing.xs,
+    marginBottom: theme.spacing.md,
   },
   card: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     padding: theme.spacing.lg,
     shadowColor: theme.colors.text,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  title: {
+    color: theme.colors.text,
+    fontSize: theme.typography.subtitleSize + 4,
+    fontWeight: '800',
+  },
+  subtitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.captionSize + 1,
+    opacity: 0.72,
+    marginTop: 2,
+    marginBottom: theme.spacing.md,
   },
   errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.error,
@@ -246,11 +254,12 @@ const styles = StyleSheet.create({
     color: theme.colors.error,
     fontSize: theme.typography.captionSize + 1,
     fontWeight: '600',
+    flex: 1,
   },
   label: {
     color: theme.colors.text,
     fontSize: theme.typography.captionSize + 1,
-    fontWeight: '600',
+    fontWeight: '700',
     marginBottom: theme.spacing.xs + 2,
   },
   roleSelectorRow: {
@@ -260,6 +269,8 @@ const styles = StyleSheet.create({
   },
   roleOption: {
     flex: 1,
+    flexDirection: 'row',
+    gap: 6,
     borderWidth: 1.5,
     borderColor: theme.colors.primary,
     borderRadius: theme.radii.md,
@@ -277,6 +288,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.captionSize,
     fontWeight: '700',
     textAlign: 'center',
+    flexShrink: 1,
   },
   roleOptionTextActive: {
     color: theme.colors.surface,

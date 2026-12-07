@@ -1,9 +1,98 @@
-import { Timestamp, collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import {
+  Timestamp,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+} from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { Specialist, SpecialtyCategory, TimeSlot } from '../types';
 import { mapFirestoreError } from './serviceErrors';
 
 const SPECIALISTS_COLLECTION = 'specialists';
+
+interface DemoSpecialistSeed {
+  id: string;
+  fullName: string;
+  category: SpecialtyCategory;
+  specialtyLabel: string;
+  clinicRoom: string;
+  slotDurationMinutes: number;
+  startTime: string;
+  endTime: string;
+}
+
+const DEMO_SPECIALISTS: readonly DemoSpecialistSeed[] = [
+  {
+    id: 'spec_med_01',
+    fullName: 'Dra. Valeria Mendoza',
+    category: 'medicina_general',
+    specialtyLabel: 'Medicina General',
+    clinicRoom: 'Consultorio 101',
+    slotDurationMinutes: 30,
+    startTime: '08:00',
+    endTime: '17:00',
+  },
+  {
+    id: 'spec_den_01',
+    fullName: 'Dr. Mateo Ríos',
+    category: 'odontologia',
+    specialtyLabel: 'Odontología',
+    clinicRoom: 'Consultorio 202',
+    slotDurationMinutes: 30,
+    startTime: '09:00',
+    endTime: '18:00',
+  },
+  {
+    id: 'spec_car_01',
+    fullName: 'Dr. Sebastián Paredes',
+    category: 'cardiologia',
+    specialtyLabel: 'Cardiología',
+    clinicRoom: 'Consultorio 301',
+    slotDurationMinutes: 30,
+    startTime: '08:30',
+    endTime: '16:30',
+  },
+  {
+    id: 'spec_ped_01',
+    fullName: 'Dra. Camila Torres',
+    category: 'pediatria',
+    specialtyLabel: 'Pediatría',
+    clinicRoom: 'Consultorio 104',
+    slotDurationMinutes: 30,
+    startTime: '08:00',
+    endTime: '16:00',
+  },
+  {
+    id: 'spec_der_01',
+    fullName: 'Dra. Lucía Navarro',
+    category: 'dermatologia',
+    specialtyLabel: 'Dermatología',
+    clinicRoom: 'Consultorio 205',
+    slotDurationMinutes: 30,
+    startTime: '10:00',
+    endTime: '18:00',
+  },
+  {
+    id: 'spec_tra_01',
+    fullName: 'Dr. Andrés Salazar',
+    category: 'traumatologia',
+    specialtyLabel: 'Traumatología',
+    clinicRoom: 'Consultorio 108',
+    slotDurationMinutes: 30,
+    startTime: '09:00',
+    endTime: '17:00',
+  },
+] as const;
+
+export interface SyncSpecialistsResult {
+  createdCount: number;
+  updatedCount: number;
+  totalDemoCount: number;
+}
 
 function parseTimeToMinutes(time: string): number {
   const [hoursStr, minutesStr] = time.split(':');
@@ -64,24 +153,28 @@ export function generateTimeSlots(
 }
 
 /**
- * Obtiene los especialistas activos, opcionalmente filtrados por categoría médica u odontológica.
+ * Obtiene los especialistas activos, opcionalmente filtrados por especialidad o categoría.
  */
-export async function getActiveSpecialists(
-  category?: SpecialtyCategory
-): Promise<Specialist[]> {
+export async function getActiveSpecialists(specialtyFilter?: string): Promise<Specialist[]> {
   try {
     const specialistsRef = collection(db, SPECIALISTS_COLLECTION);
-    const constraints = category
-      ? [where('isActive', '==', true), where('category', '==', category)]
-      : [where('isActive', '==', true)];
+    const snapshot = await getDocs(query(specialistsRef, where('isActive', '==', true)));
 
-    const snapshot = await getDocs(query(specialistsRef, ...constraints));
-    const specialists = snapshot.docs.map((item) => ({
+    let specialists = snapshot.docs.map((item) => ({
       ...(item.data() as Omit<Specialist, 'id'>),
       id: item.id,
     }));
 
-    return specialists.sort((a, b) => a.fullName.localeCompare(b.fullName));
+    if (specialtyFilter) {
+      const normalizedFilter = specialtyFilter.trim().toLowerCase();
+      specialists = specialists.filter(
+        (item) =>
+          item.specialtyLabel.toLowerCase() === normalizedFilter ||
+          item.category.toLowerCase() === normalizedFilter
+      );
+    }
+
+    return specialists.sort((a, b) => a.specialtyLabel.localeCompare(b.specialtyLabel));
   } catch (error) {
     throw mapFirestoreError(error, 'No fue posible consultar el listado de especialistas.');
   }
@@ -106,7 +199,59 @@ export async function getSpecialistById(specialistId: string): Promise<Specialis
 }
 
 /**
- * Carga inicial de especialistas de demostración cuando el catálogo está vacío (solo uso de staff).
+ * Sincroniza y puebla las 6 especialidades demo sin duplicar registros existentes.
+ * Actualiza los IDs demo existentes para mantener datos consistentes y agrega los faltantes.
+ */
+export async function syncDemoSpecialists(): Promise<SyncSpecialistsResult> {
+  try {
+    const existingSnap = await getDocs(collection(db, SPECIALISTS_COLLECTION));
+    const existingIds = new Set(existingSnap.docs.map((item) => item.id));
+    const now = Timestamp.now();
+
+    let createdCount = 0;
+    let updatedCount = 0;
+
+    await Promise.all(
+      DEMO_SPECIALISTS.map((seed) => {
+        const alreadyExists = existingIds.has(seed.id);
+        if (alreadyExists) {
+          updatedCount += 1;
+        } else {
+          createdCount += 1;
+        }
+
+        const payload: Specialist = {
+          id: seed.id,
+          fullName: seed.fullName,
+          category: seed.category,
+          specialtyLabel: seed.specialtyLabel,
+          clinicRoom: seed.clinicRoom,
+          slotDurationMinutes: seed.slotDurationMinutes,
+          workingHours: {
+            startTime: seed.startTime,
+            endTime: seed.endTime,
+            activeDays: [0, 1, 2, 3, 4, 5, 6],
+          },
+          isActive: true,
+          createdAt: now,
+        };
+
+        return setDoc(doc(db, SPECIALISTS_COLLECTION, seed.id), payload, { merge: true });
+      })
+    );
+
+    return {
+      createdCount,
+      updatedCount,
+      totalDemoCount: DEMO_SPECIALISTS.length,
+    };
+  } catch (error) {
+    throw mapFirestoreError(error, 'No fue posible sincronizar el catálogo de especialistas.');
+  }
+}
+
+/**
+ * Carga inicial de especialistas de demostración únicamente cuando el catálogo está vacío.
  */
 export async function seedDefaultSpecialistsIfEmpty(): Promise<void> {
   try {
@@ -114,46 +259,7 @@ export async function seedDefaultSpecialistsIfEmpty(): Promise<void> {
     if (!existing.empty) {
       return;
     }
-
-    const now = Timestamp.now();
-    const defaults: Specialist[] = [
-      {
-        id: 'spec_med_01',
-        fullName: 'Dra. Sofía Mendoza',
-        category: 'medical',
-        specialtyLabel: 'Medicina General',
-        clinicRoom: 'Consultorio 102',
-        slotDurationMinutes: 30,
-        workingHours: {
-          startTime: '08:00',
-          endTime: '17:00',
-          activeDays: [1, 2, 3, 4, 5, 6],
-        },
-        isActive: true,
-        createdAt: now,
-      },
-      {
-        id: 'spec_den_01',
-        fullName: 'Dr. Andrés Paredes',
-        category: 'dental',
-        specialtyLabel: 'Odontología General',
-        clinicRoom: 'Consultorio 204',
-        slotDurationMinutes: 30,
-        workingHours: {
-          startTime: '09:00',
-          endTime: '18:00',
-          activeDays: [1, 2, 3, 4, 5, 6],
-        },
-        isActive: true,
-        createdAt: now,
-      },
-    ];
-
-    await Promise.all(
-      defaults.map((specialist) =>
-        setDoc(doc(db, SPECIALISTS_COLLECTION, specialist.id), specialist)
-      )
-    );
+    await syncDemoSpecialists();
   } catch (error) {
     throw mapFirestoreError(error, 'No fue posible inicializar el catálogo de especialistas.');
   }

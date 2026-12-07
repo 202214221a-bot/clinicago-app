@@ -20,13 +20,26 @@ export interface QueueSnapshotUpdate {
 }
 
 /**
- * Calcula en memoria la cantidad exacta de turnos activos antes de la cita del paciente.
+ * Calcula en memoria la cantidad exacta de turnos activos antes de la cita del paciente
+ * dentro de la fila exclusiva del mismo especialista y fecha.
  * Si la cita ya está en atención o en estado terminal, retorna 0.
  */
 export function calculateTurnsAhead(
   entries: QueueEntry[],
-  appointment: Pick<Appointment, 'id' | 'startTime' | 'ticketNumber' | 'status'>
+  appointment: Pick<
+    Appointment,
+    'id' | 'specialistId' | 'date' | 'startTime' | 'ticketNumber' | 'status'
+  >,
+  queueContext?: Pick<ClinicQueue, 'specialistId' | 'date'>
 ): number {
+  if (
+    queueContext &&
+    (queueContext.specialistId !== appointment.specialistId ||
+      queueContext.date !== appointment.date)
+  ) {
+    return 0;
+  }
+
   if (
     appointment.status === 'en_atencion' ||
     appointment.status === 'finalizada' ||

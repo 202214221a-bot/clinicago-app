@@ -252,17 +252,17 @@ export function subscribeToActivePatientAppointment(
 }
 
 /**
- * Suscripción en tiempo real a la agenda diaria de un especialista para el panel de staff.
+ * Suscripción en tiempo real a la agenda diaria para el panel de staff.
+ * Si specialistId es null, devuelve las citas de todos los consultorios del día.
  */
 export function subscribeToDailyAppointments(
-  specialistId: string,
+  specialistId: string | null,
   date: string,
   onUpdate: (appointments: Appointment[], isFromCache: boolean) => void,
   onError: (error: ClinicServiceError) => void
 ): () => void {
   const agendaQuery = query(
     collection(db, APPOINTMENTS_COLLECTION),
-    where('specialistId', '==', specialistId),
     where('date', '==', date)
   );
 
@@ -272,6 +272,7 @@ export function subscribeToDailyAppointments(
     (snapshot) => {
       const appointments = snapshot.docs
         .map((item) => item.data() as Appointment)
+        .filter((item) => (specialistId ? item.specialistId === specialistId : true))
         .sort((a, b) => {
           const timeDiff = a.startTime.localeCompare(b.startTime);
           return timeDiff !== 0 ? timeDiff : a.ticketNumber - b.ticketNumber;

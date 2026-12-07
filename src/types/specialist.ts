@@ -1,6 +1,25 @@
 import { Timestamp } from 'firebase/firestore';
 
-export type SpecialtyCategory = 'medical' | 'dental';
+export type SpecialtyCategory =
+  | 'medicina_general'
+  | 'odontologia'
+  | 'cardiologia'
+  | 'pediatria'
+  | 'dermatologia'
+  | 'traumatologia'
+  | 'medical'
+  | 'dental';
+
+export const CLINIC_SPECIALTIES = [
+  'Medicina General',
+  'Odontología',
+  'Cardiología',
+  'Pediatría',
+  'Dermatología',
+  'Traumatología',
+] as const;
+
+export type ClinicSpecialtyLabel = (typeof CLINIC_SPECIALTIES)[number];
 
 export interface WorkingHours {
   /** Formato "HH:mm", ej. "08:00" */
@@ -15,9 +34,9 @@ export interface Specialist {
   id: string;
   fullName: string;
   category: SpecialtyCategory;
-  /** Ej. "Odontología General", "Medicina General" */
+  /** Ej. "Medicina General", "Odontología", "Cardiología" */
   specialtyLabel: string;
-  /** Ej. "Consultorio 204" */
+  /** Ej. "Consultorio 101" */
   clinicRoom: string;
   slotDurationMinutes: number;
   workingHours: WorkingHours;

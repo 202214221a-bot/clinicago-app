@@ -7,7 +7,9 @@ import {
   Text,
   View,
 } from 'react-native';
-import { StatusBadge } from '../../components/StatusBadge';
+import { Ionicons } from '@expo/vector-icons';
+import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
+import { ScreenContainer } from '../../components/ScreenContainer';
 import { TimeSlotButton } from '../../components/TimeSlotButton';
 import { VirtualTicketCard } from '../../components/VirtualTicketCard';
 import { useAuth } from '../../hooks/useAuth';
@@ -16,7 +18,7 @@ import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { useSpecialists } from '../../hooks/useSpecialists';
 import { getTodayDateString, useVirtualQueue } from '../../hooks/useVirtualQueue';
 import { theme } from '../../theme/tokens';
-import { Specialist, SpecialtyCategory, TimeSlot } from '../../types';
+import { CLINIC_SPECIALTIES, Specialist, TimeSlot } from '../../types';
 
 interface DateOption {
   value: string;
@@ -49,9 +51,25 @@ function buildUpcomingDates(daysCount: number): DateOption[] {
   return options;
 }
 
+function extractDoctorInitials(fullName: string): string {
+  const cleaned = fullName
+    .replace(/^(Dr\.|Dra\.)\s+/i, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (cleaned.length === 0) {
+    return 'CG';
+  }
+  if (cleaned.length === 1) {
+    return cleaned[0].slice(0, 2).toUpperCase();
+  }
+  return `${cleaned[0][0]}${cleaned[1][0]}`.toUpperCase();
+}
+
 /**
- * Pantalla principal del paciente: muestra su Ticket Digital en Vivo (si tiene cita hoy)
- * y permite filtrar especialistas y reservar un horario de forma atómica.
+ * Pantalla principal del paciente: Ticket Digital en Vivo independiente por especialista,
+ * filtros para las 6 especialidades médicas y reserva atómica de horarios.
  */
 export function PatientHomeScreen(): React.JSX.Element {
   const { profile } = useAuth();
@@ -68,15 +86,13 @@ export function PatientHomeScreen(): React.JSX.Element {
     clearError: clearTicketError,
   } = useVirtualQueue(today);
 
-  const [selectedCategory, setSelectedCategory] = useState<SpecialtyCategory | undefined>(
-    undefined
-  );
+  const [selectedSpecialty, setSelectedSpecialty] = useState<string | undefined>(undefined);
   const {
     specialists,
     loading: loadingSpecialists,
     error: specialistsError,
     reload: reloadSpecialists,
-  } = useSpecialists(selectedCategory);
+  } = useSpecialists(selectedSpecialty);
 
   const [selectedSpecialist, setSelectedSpecialist] = useState<Specialist | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(today);
@@ -111,7 +127,7 @@ export function PatientHomeScreen(): React.JSX.Element {
     }
   }, [specialists, selectedSpecialist]);
 
-  // Limpiar bloque elegido si cambia la fecha o deja de estar disponible en tiempo real
+  // Limpiar bloque elegido si deja de estar disponible en tiempo real
   useEffect(() => {
     if (!selectedSlot) {
       return;
@@ -145,7 +161,7 @@ export function PatientHomeScreen(): React.JSX.Element {
     if (created) {
       setSelectedSlot(null);
       setBookingSuccessMessage(
-        `Cita confirmada (${created.ticketCode}) con ${created.specialistName} el ${created.date} a las ${created.startTime}.`
+        `Cita confirmada (${created.ticketCode}) en ${created.specialtyLabel} con ${created.specialistName} el ${created.date} a las ${created.startTime}.`
       );
     } else {
       setSelectedSlot(null);
@@ -161,17 +177,15 @@ export function PatientHomeScreen(): React.JSX.Element {
   };
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.greetingRow}>
-        <View>
+    <ScreenContainer maxWidth={500}>
+      <View style={styles.topHeaderCard}>
+        <ClinicaGoLogo size="sm" />
+        <View style={styles.greetingBlock}>
           <Text style={styles.greeting}>Hola, {profile?.fullName ?? 'Paciente'}</Text>
-          <Text style={styles.subGreeting}>Tu turno médico sin esperas en sala</Text>
+          <Text style={styles.subGreeting}>
+            Reserva por especialidad y sigue tu turno en tiempo real
+          </Text>
         </View>
-        <StatusBadge status={ticketView?.appointment.status ?? 'programada'} />
       </View>
 
       {loadingTicket ? (
@@ -214,84 +228,72 @@ export function PatientHomeScreen(): React.JSX.Element {
           ) : null}
           {ticketError ? (
             <View style={styles.errorBox}>
+              <Ionicons name="close-circle" size={18} color={theme.colors.error} />
               <Text style={styles.errorText}>{ticketError}</Text>
             </View>
           ) : null}
         </View>
       ) : (
         <View style={styles.quickActionCard}>
-          <Text style={styles.quickActionTitle}>Sin cita activa para hoy</Text>
+          <View style={styles.quickActionHeader}>
+            <Ionicons name="medkit" size={20} color={theme.colors.primary} />
+            <Text style={styles.quickActionTitle}>Sin cita activa para hoy</Text>
+          </View>
           <Text style={styles.quickActionSubtitle}>
-            Elige una especialidad y bloque horario disponible para obtener tu ticket digital al instante.
+            Selecciona una especialidad médica y bloque disponible para obtener tu pase digital al instante.
           </Text>
         </View>
       )}
 
+      {/* Filtros horizontales tipo píldora para las 6 especialidades */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>1. Especialidad</Text>
-        <View style={styles.chipRow}>
+        <Text style={styles.sectionTitle}>1. Especialidad médica</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipScroll}
+        >
           <Pressable
             style={[
               styles.filterChip,
-              selectedCategory === undefined && styles.filterChipActive,
+              selectedSpecialty === undefined && styles.filterChipActive,
             ]}
             onPress={() => {
-              setSelectedCategory(undefined);
+              setSelectedSpecialty(undefined);
               setBookingSuccessMessage(null);
             }}
           >
             <Text
               style={[
                 styles.filterChipText,
-                selectedCategory === undefined && styles.filterChipTextActive,
+                selectedSpecialty === undefined && styles.filterChipTextActive,
               ]}
             >
               Todas
             </Text>
           </Pressable>
 
-          <Pressable
-            style={[
-              styles.filterChip,
-              selectedCategory === 'dental' && styles.filterChipActive,
-            ]}
-            onPress={() => {
-              setSelectedCategory('dental');
-              setBookingSuccessMessage(null);
-            }}
-          >
-            <Text
-              style={[
-                styles.filterChipText,
-                selectedCategory === 'dental' && styles.filterChipTextActive,
-              ]}
-            >
-              Odontología
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={[
-              styles.filterChip,
-              selectedCategory === 'medical' && styles.filterChipActive,
-            ]}
-            onPress={() => {
-              setSelectedCategory('medical');
-              setBookingSuccessMessage(null);
-            }}
-          >
-            <Text
-              style={[
-                styles.filterChipText,
-                selectedCategory === 'medical' && styles.filterChipTextActive,
-              ]}
-            >
-              Medicina General
-            </Text>
-          </Pressable>
-        </View>
+          {CLINIC_SPECIALTIES.map((specialty) => {
+            const active = selectedSpecialty === specialty;
+            return (
+              <Pressable
+                key={specialty}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+                onPress={() => {
+                  setSelectedSpecialty(specialty);
+                  setBookingSuccessMessage(null);
+                }}
+              >
+                <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                  {specialty}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
 
+      {/* Tarjetas ejecutivas de especialistas */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>2. Especialista disponible</Text>
         {loadingSpecialists ? (
@@ -301,20 +303,23 @@ export function PatientHomeScreen(): React.JSX.Element {
           </View>
         ) : specialistsError ? (
           <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{specialistsError}</Text>
-            <Pressable
-              style={styles.retryButton}
-              onPress={() => {
-                void reloadSpecialists();
-              }}
-            >
-              <Text style={styles.retryButtonText}>Reintentar</Text>
-            </Pressable>
+            <Ionicons name="close-circle" size={18} color={theme.colors.error} />
+            <View style={styles.flex}>
+              <Text style={styles.errorText}>{specialistsError}</Text>
+              <Pressable
+                style={styles.retryButton}
+                onPress={() => {
+                  void reloadSpecialists();
+                }}
+              >
+                <Text style={styles.retryButtonText}>Reintentar</Text>
+              </Pressable>
+            </View>
           </View>
         ) : specialists.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>
-              No hay especialistas activos en esta categoría por el momento.
+              No hay especialistas activos en esta especialidad. Un usuario de recepción puede cargar el catálogo demo desde el Panel Clínico.
             </Text>
           </View>
         ) : (
@@ -331,37 +336,56 @@ export function PatientHomeScreen(): React.JSX.Element {
                   clearBookingError();
                 }}
               >
-                <View style={styles.specialistHeader}>
-                  <Text style={styles.specialistName}>{specialist.fullName}</Text>
+                <View style={styles.specialistRow}>
                   <View
                     style={[
-                      styles.categoryBadge,
-                      specialist.category === 'dental'
-                        ? styles.dentalBadge
-                        : styles.medicalBadge,
+                      styles.avatarCircle,
+                      isSelected && styles.avatarCircleSelected,
                     ]}
                   >
-                    <Text style={styles.categoryBadgeText}>
-                      {specialist.category === 'dental' ? 'Odontología' : 'Medicina'}
+                    <Text
+                      style={[
+                        styles.avatarInitials,
+                        isSelected && styles.avatarInitialsSelected,
+                      ]}
+                    >
+                      {extractDoctorInitials(specialist.fullName)}
                     </Text>
                   </View>
+
+                  <View style={styles.specialistContent}>
+                    <View style={styles.specialistHeader}>
+                      <Text style={styles.specialistName}>{specialist.fullName}</Text>
+                      <View style={styles.categoryBadge}>
+                        <Ionicons name="medical" size={11} color={theme.colors.surface} />
+                        <Text style={styles.categoryBadgeText}>{specialist.specialtyLabel}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.metaLine}>
+                      <Ionicons name="location-outline" size={14} color={theme.colors.primary} />
+                      <Text style={styles.specialistMeta}>{specialist.clinicRoom}</Text>
+                    </View>
+
+                    <View style={styles.metaLine}>
+                      <Ionicons name="time-outline" size={14} color={theme.colors.primary} />
+                      <Text style={styles.specialistSchedule}>
+                        {specialist.workingHours.startTime} - {specialist.workingHours.endTime} •{' '}
+                        {specialist.slotDurationMinutes} min
+                      </Text>
+                    </View>
+                  </View>
                 </View>
-                <Text style={styles.specialistMeta}>
-                  {specialist.specialtyLabel} • {specialist.clinicRoom}
-                </Text>
-                <Text style={styles.specialistSchedule}>
-                  Horario: {specialist.workingHours.startTime} - {specialist.workingHours.endTime} (
-                  {specialist.slotDurationMinutes} min)
-                </Text>
               </Pressable>
             );
           })
         )}
       </View>
 
+      {/* Fecha y cuadrícula de horarios */}
       {selectedSpecialist ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>3. Fecha y bloque horario</Text>
+          <Text style={styles.sectionTitle}>3. Fecha y horario de consulta</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -419,12 +443,14 @@ export function PatientHomeScreen(): React.JSX.Element {
 
           {bookingError ? (
             <View style={styles.errorBox}>
+              <Ionicons name="close-circle" size={18} color={theme.colors.error} />
               <Text style={styles.errorText}>{bookingError}</Text>
             </View>
           ) : null}
 
           {bookingSuccessMessage ? (
             <View style={styles.successBox}>
+              <Ionicons name="checkmark-circle" size={20} color={theme.colors.surface} />
               <Text style={styles.successText}>{bookingSuccessMessage}</Text>
             </View>
           ) : null}
@@ -452,34 +478,37 @@ export function PatientHomeScreen(): React.JSX.Element {
           </Pressable>
         </View>
       ) : null}
-    </ScrollView>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  flex: {
     flex: 1,
-    backgroundColor: theme.colors.background,
   },
-  content: {
+  topHeaderCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.lg,
     padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xl,
-  },
-  greetingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: theme.spacing.md,
+    shadowColor: theme.colors.text,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  greetingBlock: {
+    marginTop: theme.spacing.sm + 2,
   },
   greeting: {
     color: theme.colors.text,
-    fontSize: theme.typography.titleSize - 2,
+    fontSize: theme.typography.subtitleSize + 2,
     fontWeight: '800',
   },
   subGreeting: {
     color: theme.colors.text,
     fontSize: theme.typography.captionSize + 1,
-    opacity: 0.75,
+    opacity: 0.72,
     marginTop: 2,
   },
   section: {
@@ -488,7 +517,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.subtitleSize,
-    fontWeight: '700',
+    fontWeight: '800',
     marginBottom: theme.spacing.sm + 2,
   },
   loadingCard: {
@@ -511,17 +540,27 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     borderLeftColor: theme.colors.primary,
     marginBottom: theme.spacing.lg,
+    shadowColor: theme.colors.text,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  quickActionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
   },
   quickActionTitle: {
     color: theme.colors.text,
-    fontSize: theme.typography.subtitleSize,
+    fontSize: theme.typography.subtitleSize - 1,
     fontWeight: '700',
   },
   quickActionSubtitle: {
     color: theme.colors.text,
-    fontSize: theme.typography.bodySize,
-    opacity: 0.8,
-    marginTop: theme.spacing.xs,
+    fontSize: theme.typography.bodySize - 1,
+    opacity: 0.78,
+    marginTop: theme.spacing.xs + 2,
   },
   confirmBox: {
     backgroundColor: theme.colors.surface,
@@ -564,16 +603,15 @@ const styles = StyleSheet.create({
     color: theme.colors.surface,
     fontWeight: '700',
   },
-  chipRow: {
-    flexDirection: 'row',
+  chipScroll: {
     gap: theme.spacing.sm,
-    flexWrap: 'wrap',
+    paddingVertical: 2,
   },
   filterChip: {
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.pill,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: theme.colors.primary,
     backgroundColor: theme.colors.surface,
   },
@@ -590,53 +628,92 @@ const styles = StyleSheet.create({
   },
   specialistCard: {
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.md,
+    borderRadius: theme.radii.lg,
     padding: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
+    marginBottom: theme.spacing.sm + 2,
     borderWidth: 1.5,
-    borderColor: theme.colors.surface,
+    borderColor: theme.colors.webBackdrop,
+    shadowColor: theme.colors.text,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   specialistCardSelected: {
     borderColor: theme.colors.primary,
+    borderWidth: 2,
+  },
+  specialistRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
+  avatarCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.webBackdrop,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarCircleSelected: {
+    backgroundColor: theme.colors.primary,
+  },
+  avatarInitials: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.bodySize + 1,
+    fontWeight: '800',
+  },
+  avatarInitialsSelected: {
+    color: theme.colors.surface,
+  },
+  specialistContent: {
+    flex: 1,
   },
   specialistHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: theme.spacing.sm,
+    gap: theme.spacing.xs,
+    flexWrap: 'wrap',
+    marginBottom: 4,
   },
   specialistName: {
     color: theme.colors.text,
-    fontSize: theme.typography.subtitleSize - 1,
-    fontWeight: '700',
-    flex: 1,
+    fontSize: theme.typography.bodySize + 1,
+    fontWeight: '800',
   },
   categoryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: theme.radii.pill,
-  },
-  dentalBadge: {
     backgroundColor: theme.colors.secondary,
-  },
-  medicalBadge: {
-    backgroundColor: theme.colors.primary,
   },
   categoryBadgeText: {
     color: theme.colors.surface,
-    fontSize: theme.typography.captionSize - 1,
+    fontSize: theme.typography.captionSize - 2,
     fontWeight: '700',
+  },
+  metaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 2,
   },
   specialistMeta: {
     color: theme.colors.text,
-    fontSize: theme.typography.bodySize,
-    marginTop: theme.spacing.xs,
+    fontSize: theme.typography.captionSize + 1,
+    fontWeight: '600',
   },
   specialistSchedule: {
     color: theme.colors.text,
     fontSize: theme.typography.captionSize,
-    opacity: 0.7,
-    marginTop: 2,
+    opacity: 0.72,
   },
   dateScroll: {
     gap: theme.spacing.sm,
@@ -645,7 +722,7 @@ const styles = StyleSheet.create({
   dateChip: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: theme.colors.primary,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
@@ -679,6 +756,9 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.error,
@@ -691,9 +771,10 @@ const styles = StyleSheet.create({
     color: theme.colors.error,
     fontSize: theme.typography.captionSize + 1,
     fontWeight: '600',
+    flex: 1,
   },
   retryButton: {
-    marginTop: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
     alignSelf: 'flex-start',
   },
   retryButtonText: {
@@ -701,6 +782,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   successBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
     backgroundColor: theme.colors.secondary,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
@@ -710,6 +794,7 @@ const styles = StyleSheet.create({
     color: theme.colors.surface,
     fontSize: theme.typography.bodySize,
     fontWeight: '700',
+    flex: 1,
   },
   reserveButton: {
     backgroundColor: theme.colors.primary,

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../theme/tokens';
 import { Appointment } from '../types';
 import { StatusBadge } from './StatusBadge';
@@ -38,16 +39,30 @@ export function StaffQueueCard({
     >
       <View style={styles.topRow}>
         <View style={styles.ticketGroup}>
-          <Text style={styles.ticketCode}>{appointment.ticketCode}</Text>
-          <Text style={styles.timeText}>{appointment.startTime}</Text>
+          <View style={styles.ticketChip}>
+            <Text style={styles.ticketCode}>{appointment.ticketCode}</Text>
+          </View>
+          <View style={styles.timeRow}>
+            <Ionicons name="time-outline" size={14} color={theme.colors.text} />
+            <Text style={styles.timeText}>{appointment.startTime}</Text>
+          </View>
         </View>
         <StatusBadge status={appointment.status} />
       </View>
 
       <Text style={styles.patientName}>{appointment.patientName}</Text>
-      <Text style={styles.subText}>
-        {appointment.specialtyLabel} • {appointment.clinicRoom}
-      </Text>
+
+      <View style={styles.metaRow}>
+        <Ionicons name="medical" size={14} color={theme.colors.primary} />
+        <Text style={styles.subText}>
+          {appointment.specialtyLabel} • {appointment.specialistName}
+        </Text>
+      </View>
+
+      <View style={styles.metaRow}>
+        <Ionicons name="location-outline" size={14} color={theme.colors.primary} />
+        <Text style={styles.subText}>{appointment.clinicRoom}</Text>
+      </View>
 
       {updating ? (
         <View style={styles.loadingRow}>
@@ -68,6 +83,7 @@ export function StaffQueueCard({
                 onPress={() => onCheckIn(appointment.id)}
                 disabled={isBusy}
               >
+                <Ionicons name="checkmark-circle" size={16} color={theme.colors.surface} />
                 <Text style={styles.actionButtonText}>Marcar En Sala</Text>
               </Pressable>
               <Pressable
@@ -80,6 +96,7 @@ export function StaffQueueCard({
                 onPress={() => onMarkAbsent(appointment.id)}
                 disabled={isBusy}
               >
+                <Ionicons name="close-circle" size={16} color={theme.colors.error} />
                 <Text style={styles.dangerOutlineText}>Ausente</Text>
               </Pressable>
             </>
@@ -97,6 +114,7 @@ export function StaffQueueCard({
                 onPress={() => onCallToConsultation(appointment.id)}
                 disabled={isBusy}
               >
+                <Ionicons name="megaphone" size={16} color={theme.colors.surface} />
                 <Text style={styles.actionButtonText}>Llamar a Atención</Text>
               </Pressable>
               <Pressable
@@ -109,6 +127,7 @@ export function StaffQueueCard({
                 onPress={() => onMarkAbsent(appointment.id)}
                 disabled={isBusy}
               >
+                <Ionicons name="close-circle" size={16} color={theme.colors.error} />
                 <Text style={styles.dangerOutlineText}>Ausente</Text>
               </Pressable>
             </>
@@ -125,6 +144,7 @@ export function StaffQueueCard({
               onPress={() => onFinishAttention(appointment.id)}
               disabled={isBusy}
             >
+              <Ionicons name="checkmark-circle" size={16} color={theme.colors.surface} />
               <Text style={styles.actionButtonText}>Finalizar</Text>
             </Pressable>
           ) : null}
@@ -140,12 +160,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
     borderWidth: 1,
-    borderColor: theme.colors.background,
+    borderColor: theme.colors.webBackdrop,
     marginBottom: theme.spacing.sm + 4,
     shadowColor: theme.colors.text,
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
-    shadowRadius: 4,
+    shadowRadius: 6,
     elevation: 2,
   },
   cardActive: {
@@ -160,29 +180,48 @@ const styles = StyleSheet.create({
   },
   ticketGroup: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: theme.spacing.sm,
+  },
+  ticketChip: {
+    backgroundColor: theme.colors.background,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    borderRadius: theme.radii.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 2,
   },
   ticketCode: {
     color: theme.colors.primary,
-    fontSize: theme.typography.subtitleSize,
+    fontSize: theme.typography.bodySize,
     fontWeight: '800',
+  },
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   timeText: {
     color: theme.colors.text,
     fontSize: theme.typography.bodySize,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   patientName: {
     color: theme.colors.text,
-    fontSize: theme.typography.subtitleSize - 1,
+    fontSize: theme.typography.subtitleSize,
     fontWeight: '700',
+    marginBottom: theme.spacing.xs,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
   },
   subText: {
     color: theme.colors.text,
-    fontSize: theme.typography.captionSize,
-    opacity: 0.75,
-    marginTop: 2,
+    fontSize: theme.typography.captionSize + 1,
+    opacity: 0.8,
   },
   loadingRow: {
     flexDirection: 'row',
@@ -201,6 +240,8 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
+    flexDirection: 'row',
+    gap: 6,
     borderRadius: theme.radii.sm,
     paddingVertical: theme.spacing.sm + 2,
     alignItems: 'center',

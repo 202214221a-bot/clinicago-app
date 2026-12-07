@@ -4,13 +4,15 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
+import { ScreenContainer } from '../../components/ScreenContainer';
 import { useAuth } from '../../hooks/useAuth';
 import { theme } from '../../theme/tokens';
 import { AuthStackParamList } from '../../types';
@@ -18,7 +20,7 @@ import { AuthStackParamList } from '../../types';
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 /**
- * Pantalla de inicio de sesión clínico con estética limpia y manejo de errores legible.
+ * Pantalla de inicio de sesión clínico con identidad oficial ClinicaGo.
  */
 export function LoginScreen({ navigation }: Props): React.JSX.Element {
   const { login, submitting, error, clearError } = useAuth();
@@ -42,28 +44,23 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
 
   return (
     <KeyboardAvoidingView
-      style={styles.root}
+      style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.brandHeader}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoMark}>CG</Text>
-          </View>
-          <Text style={styles.brandTitle}>ClínicaGo</Text>
-          <Text style={styles.brandSubtitle}>
-            Citas médicas y odontológicas con fila virtual en vivo
-          </Text>
+      <ScreenContainer maxWidth={500} centerContent>
+        <View style={styles.logoWrapper}>
+          <ClinicaGoLogo size="lg" showSubtitle />
         </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Iniciar Sesión</Text>
+          <Text style={styles.cardSubtitle}>
+            Accede a tus citas médicas o al panel clínico de atención
+          </Text>
 
           {displayError ? (
             <View style={styles.errorBox}>
+              <Ionicons name="close-circle" size={18} color={theme.colors.error} />
               <Text style={styles.errorText}>{displayError}</Text>
             </View>
           ) : null}
@@ -131,69 +128,45 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
             <Text style={styles.linkText}>¿No tienes cuenta? Regístrate aquí</Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </ScreenContainer>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  flex: {
     flex: 1,
-    backgroundColor: theme.colors.background,
   },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
-  brandHeader: {
+  logoWrapper: {
     alignItems: 'center',
     marginBottom: theme.spacing.lg,
-  },
-  logoCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.sm + 4,
-  },
-  logoMark: {
-    color: theme.colors.surface,
-    fontSize: theme.typography.titleSize,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  brandTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.titleSize + 4,
-    fontWeight: '800',
-  },
-  brandSubtitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.bodySize,
-    opacity: 0.75,
-    textAlign: 'center',
-    marginTop: theme.spacing.xs,
   },
   card: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     padding: theme.spacing.lg,
     shadowColor: theme.colors.text,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowRadius: 12,
+    elevation: 4,
   },
   cardTitle: {
     color: theme.colors.text,
-    fontSize: theme.typography.subtitleSize + 2,
-    fontWeight: '700',
+    fontSize: theme.typography.subtitleSize + 4,
+    fontWeight: '800',
+  },
+  cardSubtitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.captionSize + 1,
+    opacity: 0.72,
+    marginTop: 2,
     marginBottom: theme.spacing.md,
   },
   errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.error,
@@ -205,11 +178,12 @@ const styles = StyleSheet.create({
     color: theme.colors.error,
     fontSize: theme.typography.captionSize + 1,
     fontWeight: '600',
+    flex: 1,
   },
   label: {
     color: theme.colors.text,
     fontSize: theme.typography.captionSize + 1,
-    fontWeight: '600',
+    fontWeight: '700',
     marginBottom: theme.spacing.xs + 2,
   },
   input: {

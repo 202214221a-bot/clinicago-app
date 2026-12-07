@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StaffProfileScreen } from '../screens/staff/StaffProfileScreen';
 import { StaffQueueScreen } from '../screens/staff/StaffQueueScreen';
@@ -9,7 +9,7 @@ import { StaffTabParamList } from '../types';
 const Tab = createBottomTabNavigator<StaffTabParamList>();
 
 /**
- * Navegación principal por pestañas para el rol Personal Médico / Recepción (staff).
+ * Navegación principal por pestañas para el rol Personal Médico / Recepción (staff) con Ionicons.
  */
 export function StaffTabNavigator(): React.JSX.Element {
   return (
@@ -28,7 +28,9 @@ export function StaffTabNavigator(): React.JSX.Element {
         options={{
           title: 'Panel Clínico',
           tabBarLabel: 'Fila Virtual',
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 16 }}>📋</Text>,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'medkit' : 'medkit-outline'} size={size} color={color} />
+          ),
         }}
       />
       <Tab.Screen
@@ -37,7 +39,9 @@ export function StaffTabNavigator(): React.JSX.Element {
         options={{
           title: 'Perfil Clínico',
           tabBarLabel: 'Perfil',
-          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 16 }}>🩺</Text>,
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons name={focused ? 'people' : 'people-outline'} size={size} color={color} />
+          ),
         }}
       />
     </Tab.Navigator>

@@ -1,64 +1,76 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
+import { ScreenContainer } from '../../components/ScreenContainer';
 import { useAuth } from '../../hooks/useAuth';
 import { theme } from '../../theme/tokens';
 
 /**
- * Pantalla de perfil del paciente con información de cuenta y cierre de sesión.
+ * Pantalla de perfil del paciente con diseño responsivo y cierre de sesión.
  */
 export function PatientProfileScreen(): React.JSX.Element {
   const { profile, logout, submitting, error } = useAuth();
 
   return (
-    <View style={styles.root}>
-      <View style={styles.card}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {(profile?.fullName?.[0] ?? 'P').toUpperCase()}
-          </Text>
+    <ScreenContainer maxWidth={500}>
+      <View style={styles.wrapper}>
+        <View style={styles.logoTop}>
+          <ClinicaGoLogo size="sm" />
         </View>
 
-        <Text style={styles.name}>{profile?.fullName ?? 'Paciente'}</Text>
-        <Text style={styles.email}>{profile?.email ?? ''}</Text>
+        <View style={styles.card}>
+          <View style={styles.avatar}>
+            <Ionicons name="person" size={34} color={theme.colors.surface} />
+          </View>
 
-        <View style={styles.rolePill}>
-          <Text style={styles.roleText}>Rol: Paciente (patient)</Text>
+          <Text style={styles.name}>{profile?.fullName ?? 'Paciente'}</Text>
+          <Text style={styles.email}>{profile?.email ?? ''}</Text>
+
+          <View style={styles.rolePill}>
+            <Text style={styles.roleText}>Rol: Paciente (patient)</Text>
+          </View>
         </View>
+
+        {error ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        ) : null}
+
+        <Pressable
+          style={({ pressed }) => [
+            styles.logoutButton,
+            submitting && styles.disabled,
+            pressed && !submitting && styles.pressed,
+          ]}
+          disabled={submitting}
+          onPress={() => {
+            void logout();
+          }}
+        >
+          {submitting ? (
+            <ActivityIndicator size="small" color={theme.colors.surface} />
+          ) : (
+            <View style={styles.logoutRow}>
+              <Ionicons name="log-out-outline" size={20} color={theme.colors.surface} />
+              <Text style={styles.logoutText}>Cerrar Sesión</Text>
+            </View>
+          )}
+        </Pressable>
       </View>
-
-      {error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
-
-      <Pressable
-        style={({ pressed }) => [
-          styles.logoutButton,
-          submitting && styles.disabled,
-          pressed && !submitting && styles.pressed,
-        ]}
-        disabled={submitting}
-        onPress={() => {
-          void logout();
-        }}
-      >
-        {submitting ? (
-          <ActivityIndicator size="small" color={theme.colors.surface} />
-        ) : (
-          <Text style={styles.logoutText}>Cerrar Sesión</Text>
-        )}
-      </Pressable>
-    </View>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  wrapper: {
     flex: 1,
-    backgroundColor: theme.colors.background,
-    padding: theme.spacing.lg,
     justifyContent: 'space-between',
+    gap: theme.spacing.lg,
+  },
+  logoTop: {
+    alignItems: 'center',
   },
   card: {
     backgroundColor: theme.colors.surface,
@@ -68,7 +80,7 @@ const styles = StyleSheet.create({
     shadowColor: theme.colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
-    shadowRadius: 6,
+    shadowRadius: 8,
     elevation: 2,
   },
   avatar: {
@@ -79,11 +91,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: theme.spacing.md,
-  },
-  avatarText: {
-    color: theme.colors.surface,
-    fontSize: theme.typography.titleSize + 4,
-    fontWeight: '800',
   },
   name: {
     color: theme.colors.text,
@@ -126,6 +133,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     paddingVertical: theme.spacing.md,
     alignItems: 'center',
+  },
+  logoutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
   },
   logoutText: {
     color: theme.colors.surface,

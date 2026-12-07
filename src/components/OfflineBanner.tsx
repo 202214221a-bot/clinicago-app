@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { theme } from '../theme/tokens';
 
@@ -21,14 +22,17 @@ export function OfflineBanner({ isFromCache = false }: OfflineBannerProps): Reac
 
   return (
     <View style={styles.container} accessibilityRole="alert">
-      <Text style={styles.title}>
-        {isOffline
-          ? 'Sin conexión — mostrando última actualización'
-          : 'Modo sin sincronización en vivo — datos desde caché'}
-      </Text>
+      <View style={styles.row}>
+        <Ionicons name="cloud-offline-outline" size={18} color={theme.colors.text} />
+        <Text style={styles.title}>
+          {isOffline
+            ? 'Sin conexión — mostrando última actualización'
+            : 'Modo sin sincronización en vivo — datos desde caché'}
+        </Text>
+      </View>
       {isOffline ? (
         <Text style={styles.subtitle}>
-          Las nuevas reservas y cambios de estado están deshabilitados hasta recuperar internet.
+          Las reservas y cambios clínicos están deshabilitados hasta recuperar internet.
         </Text>
       ) : null}
     </View>
@@ -41,6 +45,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.xs + 2,
+  },
   title: {
     color: theme.colors.text,
     fontSize: theme.typography.captionSize,
@@ -49,7 +59,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: theme.colors.text,
-    fontSize: theme.typography.captionSize,
+    fontSize: theme.typography.captionSize - 1,
     textAlign: 'center',
     marginTop: 2,
   },
