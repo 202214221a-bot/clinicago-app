@@ -6,20 +6,30 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function userDoc() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
 
     function isStaff() {
-      return isSignedIn() && userDoc().role == 'staff';
+      return hasUserDoc() && userRole() == 'staff';
     }
 
     function isPatient() {
-      return isSignedIn() && userDoc().role == 'patient';
+      return hasUserDoc() && userRole() == 'patient';
     }
 
     function isOwner(uid) {
       return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidStaffTransition(currentStatus, nextStatus) {
+      return (currentStatus == 'programada' && nextStatus in ['en_sala', 'ausente', 'cancelada'])
+        || (currentStatus == 'en_sala' && nextStatus in ['en_atencion', 'ausente', 'cancelada'])
+        || (currentStatus == 'en_atencion' && nextStatus == 'finalizada');
     }
 
     // Perfiles de usuario: protección contra escalación de rol
@@ -50,7 +60,15 @@ service cloud.firestore {
           && request.resource.data.status == 'programada'
         ));
 
-      allow update: if isStaff() || (
+      allow update: if (
+        isStaff()
+        && isValidStaffTransition(resource.data.status, request.resource.data.status)
+        && request.resource.data.patientId == resource.data.patientId
+        && request.resource.data.specialistId == resource.data.specialistId
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.startTime == resource.data.startTime
+        && request.resource.data.ticketNumber == resource.data.ticketNumber
+      ) || (
         isPatient()
         && resource.data.patientId == request.auth.uid
         && resource.data.status in ['programada', 'en_sala']
