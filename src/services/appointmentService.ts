@@ -38,7 +38,7 @@ function sortQueueEntries(entries: QueueEntry[]): QueueEntry[] {
 
 /**
  * Reserva una cita médica u odontológica de forma atómica usando runTransaction.
- * Garantiza que dos pacientes no puedan reservar simultáneamente el mismo bloque horario.
+ * Soporta tanto reservas de app ('programada') como turnos presenciales ('en_sala').
  */
 export async function bookAppointment(input: CreateAppointmentInput): Promise<Appointment> {
   const queueId = buildQueueDocumentId(input.specialistId, input.date);
@@ -50,7 +50,6 @@ export async function bookAppointment(input: CreateAppointmentInput): Promise<Ap
       const queueSnap = await transaction.get(queueRef);
       const existingQueue = queueSnap.exists() ? (queueSnap.data() as ClinicQueue) : null;
 
-      // Bloqueo optimista: si el horario ya tiene un appointmentId asignado, abortar sin crear duplicados.
       if (existingQueue && existingQueue.bookedSlots[input.startTime]) {
         throw new ClinicServiceError(
           'SLOT_ALREADY_BOOKED',
@@ -62,6 +61,7 @@ export async function bookAppointment(input: CreateAppointmentInput): Promise<Ap
       const nextTicketNumber = (existingQueue?.lastTicketNumber ?? 0) + 1;
       const ticketCode = formatTicketCode(nextTicketNumber);
       const slotKey = `${input.specialistId}_${input.date}_${input.startTime}`;
+      const status = input.initialStatus ?? 'programada';
 
       const newAppointment: Appointment = {
         id: appointmentRef.id,
@@ -77,7 +77,8 @@ export async function bookAppointment(input: CreateAppointmentInput): Promise<Ap
         slotKey,
         ticketNumber: nextTicketNumber,
         ticketCode,
-        status: 'programada',
+        status,
+        ...(input.isWalkIn ? { isWalkIn: true } : {}),
         createdAt: now,
         updatedAt: now,
       };
@@ -88,7 +89,7 @@ export async function bookAppointment(input: CreateAppointmentInput): Promise<Ap
         ticketNumber: nextTicketNumber,
         ticketCode,
         startTime: input.startTime,
-        status: 'programada',
+        status,
       };
 
       const nextBookedSlots: Record<string, string> = {
@@ -123,6 +124,44 @@ export async function bookAppointment(input: CreateAppointmentInput): Promise<Ap
   }
 }
 
+export interface CreateWalkInInput {
+  patientName: string;
+  specialistId: string;
+  specialistName: string;
+  specialtyLabel: string;
+  clinicRoom: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  arrivedInRoom?: boolean;
+}
+
+/**
+ * Emite un turno presencial desde mostrador (Walk-in) para pacientes sin cuenta ni teléfono.
+ */
+export async function bookWalkInAppointment(input: CreateWalkInInput): Promise<Appointment> {
+  const cleanName = input.patientName.trim();
+  if (!cleanName) {
+    throw new ClinicServiceError('VALIDATION_ERROR', 'Ingresa el nombre del paciente presencial.');
+  }
+
+  const walkInPatientId = `walkin_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  return bookAppointment({
+    patientId: walkInPatientId,
+    patientName: cleanName,
+    specialistId: input.specialistId,
+    specialistName: input.specialistName,
+    specialtyLabel: input.specialtyLabel,
+    clinicRoom: input.clinicRoom,
+    date: input.date,
+    startTime: input.startTime,
+    endTime: input.endTime,
+    isWalkIn: true,
+    initialStatus: input.arrivedInRoom === false ? 'programada' : 'en_sala',
+  });
+}
+
 /**
  * Cancela una cita activa ('programada' o 'en_sala') en transacción atómica,
  * liberando el bloque horario en clinic_queue para que otro paciente pueda tomarlo.
@@ -142,8 +181,9 @@ export async function cancelAppointment(
       }
 
       const appointment = appointmentSnap.data() as Appointment;
+      const isStaffOrAdminRole = requesterRole === 'staff' || requesterRole === 'admin';
 
-      if (requesterRole !== 'staff' && appointment.patientId !== requesterId) {
+      if (!isStaffOrAdminRole && appointment.patientId !== requesterId) {
         throw new ClinicServiceError(
           'UNAUTHORIZED',
           'No estás autorizado para cancelar esta cita.'
@@ -190,9 +230,6 @@ export async function cancelAppointment(
   }
 }
 
-/**
- * Suscripción en tiempo real al historial completo de citas de un paciente.
- */
 export function subscribeToPatientHistory(
   patientId: string,
   onUpdate: (appointments: Appointment[]) => void,
@@ -219,9 +256,6 @@ export function subscribeToPatientHistory(
   );
 }
 
-/**
- * Suscripción en tiempo real a la cita activa del día para un paciente.
- */
 export function subscribeToActivePatientAppointment(
   patientId: string,
   date: string,
@@ -251,10 +285,6 @@ export function subscribeToActivePatientAppointment(
   );
 }
 
-/**
- * Suscripción en tiempo real a la agenda diaria para el panel de staff.
- * Si specialistId es null, devuelve las citas de todos los consultorios del día.
- */
 export function subscribeToDailyAppointments(
   specialistId: string | null,
   date: string,

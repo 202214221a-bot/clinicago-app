@@ -48,9 +48,11 @@ export interface Appointment {
   slotKey: string;
   /** Correlativo diario (1, 2, 3...) */
   ticketNumber: number;
-  /** Representación visible (ej. "T-001") */
+  /** Representación visible (ej. "CG-001") */
   ticketCode: string;
   status: AppointmentStatus;
+  /** Indica si el turno fue emitido presencialmente en recepción */
+  isWalkIn?: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -65,4 +67,6 @@ export interface CreateAppointmentInput {
   date: string;
   startTime: string;
   endTime: string;
+  isWalkIn?: boolean;
+  initialStatus?: 'programada' | 'en_sala';
 }

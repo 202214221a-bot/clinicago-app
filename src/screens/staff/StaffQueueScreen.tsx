@@ -17,9 +17,16 @@ import { useAuth } from '../../hooks/useAuth';
 import { useSpecialists } from '../../hooks/useSpecialists';
 import { useStaffAgenda } from '../../hooks/useStaffAgenda';
 import { getTodayDateString } from '../../hooks/useVirtualQueue';
+import { bookWalkInAppointment } from '../../services/appointmentService';
 import { getAllUsers, updateUserRole } from '../../services/authService';
 import { theme } from '../../theme/tokens';
-import { CLINIC_SPECIALTIES, UserProfile, UserRole } from '../../types';
+import {
+  ACTIVE_APPOINTMENT_STATUSES,
+  CLINIC_SPECIALTIES,
+  Specialist,
+  UserProfile,
+  UserRole,
+} from '../../types';
 
 const WEEK_DAYS = [
   { value: 1, label: 'Lun' },
@@ -35,6 +42,46 @@ const DURATION_OPTIONS = [15, 20, 30, 45, 60] as const;
 
 type StatusFilter = 'all' | 'en_sala' | 'en_atencion';
 type AdminTab = 'doctors' | 'users';
+
+interface TimeSlotOption {
+  startTime: string;
+  endTime: string;
+}
+
+function parseTimeToMinutes(hhmm: string): number {
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return 0;
+  return h * 60 + m;
+}
+
+function formatMinutesToTime(totalMinutes: number): string {
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function generateAvailableSlotsForToday(
+  specialist: Specialist,
+  bookedStartTimes: Set<string>
+): TimeSlotOption[] {
+  const startMins = parseTimeToMinutes(specialist.workingHours.startTime);
+  const endMins = parseTimeToMinutes(specialist.workingHours.endTime);
+  const step = specialist.slotDurationMinutes > 0 ? specialist.slotDurationMinutes : 30;
+  const slots: TimeSlotOption[] = [];
+
+  for (let current = startMins; current + step <= endMins; current += step) {
+    const startTime = formatMinutesToTime(current);
+    if (!bookedStartTimes.has(startTime)) {
+      slots.push({
+        startTime,
+        endTime: formatMinutesToTime(current + step),
+      });
+    }
+  }
+  return slots;
+}
 
 export function StaffQueueScreen(): React.JSX.Element {
   const today = useMemo(() => getTodayDateString(), []);
@@ -57,6 +104,15 @@ export function StaffQueueScreen(): React.JSX.Element {
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
   const [showManager, setShowManager] = useState<boolean>(false);
   const [adminTab, setAdminTab] = useState<AdminTab>('doctors');
+
+  // Formulario Turno Presencial (Walk-in) para Staff y Admin
+  const [showWalkInForm, setShowWalkInForm] = useState<boolean>(false);
+  const [walkInPatientName, setWalkInPatientName] = useState<string>('');
+  const [walkInSpecialistId, setWalkInSpecialistId] = useState<string>('');
+  const [walkInStartTime, setWalkInStartTime] = useState<string>('');
+  const [walkInArrivedInRoom, setWalkInArrivedInRoom] = useState<boolean>(true);
+  const [submittingWalkIn, setSubmittingWalkIn] = useState<boolean>(false);
+  const [walkInError, setWalkInError] = useState<string | null>(null);
 
   // Formulario nuevo médico (solo admin)
   const [doctorName, setDoctorName] = useState<string>('');
@@ -87,6 +143,9 @@ export function StaffQueueScreen(): React.JSX.Element {
     clearError,
   } = useStaffAgenda(selectedSpecialistId, today);
 
+  // Agenda completa del día para calcular horarios disponibles reales en Walk-ins
+  const { appointments: allTodayAppointments } = useStaffAgenda(null, today);
+
   const loadRegisteredUsers = useCallback(async (): Promise<void> => {
     if (!isAdmin) return;
     setLoadingUsers(true);
@@ -110,6 +169,48 @@ export function StaffQueueScreen(): React.JSX.Element {
     () => specialists.filter((item) => item.isActive),
     [specialists]
   );
+
+  // Sincroniza especialista por defecto en el formulario Walk-in
+  useEffect(() => {
+    if (activeSpecialists.length === 0) return;
+    if (selectedSpecialistId && activeSpecialists.some((s) => s.id === selectedSpecialistId)) {
+      setWalkInSpecialistId(selectedSpecialistId);
+      return;
+    }
+    if (!walkInSpecialistId || !activeSpecialists.some((s) => s.id === walkInSpecialistId)) {
+      setWalkInSpecialistId(activeSpecialists[0].id);
+    }
+  }, [activeSpecialists, selectedSpecialistId, walkInSpecialistId]);
+
+  const selectedWalkInSpecialist = useMemo(
+    () => activeSpecialists.find((s) => s.id === walkInSpecialistId) ?? null,
+    [activeSpecialists, walkInSpecialistId]
+  );
+
+  const walkInAvailableSlots = useMemo(() => {
+    if (!selectedWalkInSpecialist) return [];
+    const bookedSet = new Set(
+      allTodayAppointments
+        .filter(
+          (app) =>
+            app.specialistId === selectedWalkInSpecialist.id &&
+            ACTIVE_APPOINTMENT_STATUSES.includes(app.status)
+        )
+        .map((app) => app.startTime)
+    );
+    return generateAvailableSlotsForToday(selectedWalkInSpecialist, bookedSet);
+  }, [selectedWalkInSpecialist, allTodayAppointments]);
+
+  // Selecciona automáticamente el primer bloque disponible cuando cambia el médico o se ocupa un turno
+  useEffect(() => {
+    if (walkInAvailableSlots.length === 0) {
+      setWalkInStartTime('');
+      return;
+    }
+    if (!walkInAvailableSlots.some((slot) => slot.startTime === walkInStartTime)) {
+      setWalkInStartTime(walkInAvailableSlots[0].startTime);
+    }
+  }, [walkInAvailableSlots, walkInStartTime]);
 
   const filteredUsers = useMemo(() => {
     const q = userSearchQuery.trim().toLowerCase();
@@ -157,6 +258,52 @@ export function StaffQueueScreen(): React.JSX.Element {
         ? prev.filter((d) => d !== dayValue)
         : [...prev, dayValue].sort((a, b) => a - b)
     );
+  };
+
+  const handleCreateWalkIn = async (): Promise<void> => {
+    setWalkInError(null);
+    setBannerMessage(null);
+
+    if (!selectedWalkInSpecialist) {
+      setWalkInError('Selecciona un especialista activo.');
+      return;
+    }
+    if (!walkInPatientName.trim()) {
+      setWalkInError('Ingresa el nombre completo del paciente presencial.');
+      return;
+    }
+    const chosenSlot = walkInAvailableSlots.find((s) => s.startTime === walkInStartTime);
+    if (!chosenSlot) {
+      setWalkInError('Selecciona un horario disponible para el turno presencial.');
+      return;
+    }
+
+    setSubmittingWalkIn(true);
+    try {
+      const created = await bookWalkInAppointment({
+        patientName: walkInPatientName.trim(),
+        specialistId: selectedWalkInSpecialist.id,
+        specialistName: selectedWalkInSpecialist.fullName,
+        specialtyLabel: selectedWalkInSpecialist.specialtyLabel,
+        clinicRoom: selectedWalkInSpecialist.clinicRoom,
+        date: today,
+        startTime: chosenSlot.startTime,
+        endTime: chosenSlot.endTime,
+        arrivedInRoom: walkInArrivedInRoom,
+      });
+
+      setBannerMessage(
+        `Turno presencial ${created.ticketCode} emitido para ${created.patientName} (${created.startTime} • ${created.specialistName}).`
+      );
+      setWalkInPatientName('');
+      setShowWalkInForm(false);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'No fue posible registrar el turno presencial.';
+      setWalkInError(message);
+    } finally {
+      setSubmittingWalkIn(false);
+    }
   };
 
   const handleCreateDoctor = async (): Promise<void> => {
@@ -251,6 +398,29 @@ export function StaffQueueScreen(): React.JSX.Element {
               </Text>
             </View>
 
+            <Pressable
+              style={({ pressed }) => [
+                styles.walkInButton,
+                showWalkInForm && styles.walkInButtonActive,
+                (activeSpecialists.length === 0 || isOffline) && styles.disabled,
+                pressed && !isOffline && styles.pressed,
+              ]}
+              disabled={activeSpecialists.length === 0 || isOffline}
+              onPress={() => {
+                setWalkInError(null);
+                setShowWalkInForm((prev) => !prev);
+              }}
+            >
+              <AppIcon
+                name={showWalkInForm ? 'close' : 'add-circle'}
+                size={16}
+                color={theme.colors.surface}
+              />
+              <Text style={styles.walkInButtonText}>
+                {showWalkInForm ? 'Cerrar Mostrador' : 'Turno Presencial'}
+              </Text>
+            </Pressable>
+
             {isAdmin ? (
               <>
                 <Pressable
@@ -304,6 +474,135 @@ export function StaffQueueScreen(): React.JSX.Element {
         </View>
       </View>
 
+      {/* Panel Rápido de Registro Presencial en Mostrador (Walk-ins) */}
+      {showWalkInForm ? (
+        <View style={styles.walkInCard}>
+          <View style={styles.managerHeader}>
+            <View style={styles.walkInIconCircle}>
+              <AppIcon name="ticket" size={20} color={theme.colors.surface} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.managerTitle}>Registro Presencial en Mostrador (Walk-in)</Text>
+              <Text style={styles.managerSubtitle}>
+                Emite un ticket inmediato para pacientes que acuden sin teléfono ni cuenta.
+              </Text>
+            </View>
+          </View>
+
+          {walkInError ? (
+            <View style={styles.errorBox}>
+              <AppIcon name="close-circle" size={18} color={theme.colors.error} />
+              <Text style={styles.errorText}>{walkInError}</Text>
+            </View>
+          ) : null}
+
+          <Text style={styles.inputLabel}>1. Selecciona el especialista / consultorio</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipsScroll}
+            contentContainerStyle={styles.specialistChips}
+          >
+            {activeSpecialists.map((spec) => {
+              const selected = spec.id === walkInSpecialistId;
+              return (
+                <Pressable
+                  key={spec.id}
+                  style={[styles.presetPill, selected && styles.presetPillActive]}
+                  onPress={() => setWalkInSpecialistId(spec.id)}
+                >
+                  <Text style={[styles.presetPillText, selected && styles.presetPillTextActive]}>
+                    {spec.specialtyLabel} • {spec.fullName} ({spec.clinicRoom})
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <Text style={styles.inputLabel}>2. Datos del paciente presencial</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Nombre completo y referencia (ej. María López • DNI 45123456)"
+            placeholderTextColor="#94A3B8"
+            value={walkInPatientName}
+            onChangeText={setWalkInPatientName}
+          />
+
+          <Text style={styles.inputLabel}>
+            3. Bloque horario disponible hoy ({walkInAvailableSlots.length} libres)
+          </Text>
+          {walkInAvailableSlots.length === 0 ? (
+            <Text style={styles.emptyStaffText}>
+              No quedan bloques libres hoy para este especialista. Prueba con otro médico.
+            </Text>
+          ) : (
+            <View style={styles.presetRow}>
+              {walkInAvailableSlots.map((slot) => {
+                const selected = slot.startTime === walkInStartTime;
+                return (
+                  <Pressable
+                    key={slot.startTime}
+                    style={[styles.slotPill, selected && styles.slotPillActive]}
+                    onPress={() => setWalkInStartTime(slot.startTime)}
+                  >
+                    <Text style={[styles.slotPillText, selected && styles.slotPillTextActive]}>
+                      {slot.startTime}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          <Text style={styles.inputLabel}>4. Estado inicial del paciente</Text>
+          <View style={styles.presetRow}>
+            <Pressable
+              style={[styles.presetPill, walkInArrivedInRoom && styles.presetPillActive]}
+              onPress={() => setWalkInArrivedInRoom(true)}
+            >
+              <Text
+                style={[styles.presetPillText, walkInArrivedInRoom && styles.presetPillTextActive]}
+              >
+                Ya está en Sala de Espera (Directo)
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.presetPill, !walkInArrivedInRoom && styles.presetPillActive]}
+              onPress={() => setWalkInArrivedInRoom(false)}
+            >
+              <Text
+                style={[styles.presetPillText, !walkInArrivedInRoom && styles.presetPillTextActive]}
+              >
+                Programada (Volverá más tarde)
+              </Text>
+            </Pressable>
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.emitWalkInButton,
+              (submittingWalkIn || walkInAvailableSlots.length === 0 || isOffline) &&
+              styles.disabled,
+              pressed && !submittingWalkIn && !isOffline && styles.pressed,
+            ]}
+            disabled={submittingWalkIn || walkInAvailableSlots.length === 0 || isOffline}
+            onPress={() => {
+              void handleCreateWalkIn();
+            }}
+          >
+            {submittingWalkIn ? (
+              <ActivityIndicator size="small" color={theme.colors.surface} />
+            ) : (
+              <>
+                <AppIcon name="ticket" size={18} color={theme.colors.surface} />
+                <Text style={styles.saveDoctorButtonText}>Emitir Ticket Presencial</Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      ) : null}
+
       {bannerMessage ? (
         <View style={styles.infoBanner}>
           <AppIcon name="check-circle" size={18} color={theme.colors.surface} />
@@ -325,7 +624,6 @@ export function StaffQueueScreen(): React.JSX.Element {
           ) : null}
         </View>
       ) : null}
-
       {/* Panel Exclusivo de Administrador: Médicos y Roles */}
       {isAdmin && showManager ? (
         <View style={styles.managerCard}>
@@ -881,7 +1179,7 @@ export function StaffQueueScreen(): React.JSX.Element {
                 ? 'Usa "Administrar" arriba para registrar tus especialistas activos.'
                 : 'Aún no hay especialistas activos configurados por administración.'
               : appointments.length === 0
-                ? 'Las reservas de pacientes aparecerán aquí automáticamente en tiempo real.'
+                ? 'Las reservas de pacientes o turnos presenciales aparecerán aquí en tiempo real.'
                 : 'Prueba limpiando la búsqueda o tocando "Total Hoy" para ver todos los turnos.'}
           </Text>
         </View>
@@ -962,6 +1260,77 @@ const styles = StyleSheet.create({
     color: '#065F46',
     fontSize: 12,
     fontWeight: '700',
+  },
+  walkInButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs + 4,
+    backgroundColor: theme.colors.secondary,
+    ...interactiveCursor,
+  },
+  walkInButtonActive: {
+    backgroundColor: '#0F766E',
+  },
+  walkInButtonText: {
+    color: theme.colors.surface,
+    fontSize: theme.typography.captionSize + 1,
+    fontWeight: '800',
+  },
+  walkInCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.lg,
+    padding: theme.spacing.md + 4,
+    marginBottom: theme.spacing.md,
+    borderWidth: 1.5,
+    borderColor: theme.colors.secondary,
+    gap: theme.spacing.xs + 2,
+    shadowColor: theme.colors.text,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  walkInIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  slotPill: {
+    borderWidth: 1.5,
+    borderColor: theme.colors.secondary,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.sm + 4,
+    paddingVertical: 6,
+    backgroundColor: theme.colors.surface,
+    ...interactiveCursor,
+  },
+  slotPillActive: {
+    backgroundColor: theme.colors.secondary,
+  },
+  slotPillText: {
+    color: theme.colors.secondary,
+    fontSize: theme.typography.captionSize + 1,
+    fontWeight: '800',
+  },
+  slotPillTextActive: {
+    color: theme.colors.surface,
+  },
+  emitWalkInButton: {
+    marginTop: theme.spacing.sm,
+    backgroundColor: theme.colors.secondary,
+    borderRadius: theme.radii.md,
+    paddingVertical: theme.spacing.sm + 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.xs + 2,
+    ...interactiveCursor,
   },
   headerDateRow: {
     flexDirection: 'row',

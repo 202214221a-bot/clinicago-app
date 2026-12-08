@@ -1,8 +1,8 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../theme/tokens';
 import { Appointment } from '../types';
+import { AppIcon } from './AppIcon';
 import { StatusBadge } from './StatusBadge';
 
 export interface StaffQueueCardProps {
@@ -42,25 +42,34 @@ export function StaffQueueCard({
           <View style={styles.ticketChip}>
             <Text style={styles.ticketCode}>{appointment.ticketCode}</Text>
           </View>
+
           <View style={styles.timeRow}>
-            <Ionicons name="time-outline" size={14} color={theme.colors.text} />
+            <AppIcon name="clock" size={14} color={theme.colors.text} />
             <Text style={styles.timeText}>{appointment.startTime}</Text>
           </View>
+
+          {appointment.isWalkIn ? (
+            <View style={styles.walkInChip}>
+              <AppIcon name="ticket" size={12} color="#0F766E" />
+              <Text style={styles.walkInChipText}>Mostrador</Text>
+            </View>
+          ) : null}
         </View>
+
         <StatusBadge status={appointment.status} />
       </View>
 
       <Text style={styles.patientName}>{appointment.patientName}</Text>
 
       <View style={styles.metaRow}>
-        <Ionicons name="medical" size={14} color={theme.colors.primary} />
+        <AppIcon name="stethoscope" size={14} color={theme.colors.primary} />
         <Text style={styles.subText}>
           {appointment.specialtyLabel} • {appointment.specialistName}
         </Text>
       </View>
 
       <View style={styles.metaRow}>
-        <Ionicons name="location-outline" size={14} color={theme.colors.primary} />
+        <AppIcon name="map-pin" size={14} color={theme.colors.primary} />
         <Text style={styles.subText}>{appointment.clinicRoom}</Text>
       </View>
 
@@ -83,7 +92,7 @@ export function StaffQueueCard({
                 onPress={() => onCheckIn(appointment.id)}
                 disabled={isBusy}
               >
-                <Ionicons name="checkmark-circle" size={16} color={theme.colors.surface} />
+                <AppIcon name="check-circle" size={16} color={theme.colors.surface} />
                 <Text style={styles.actionButtonText}>Marcar En Sala</Text>
               </Pressable>
               <Pressable
@@ -96,7 +105,7 @@ export function StaffQueueCard({
                 onPress={() => onMarkAbsent(appointment.id)}
                 disabled={isBusy}
               >
-                <Ionicons name="close-circle" size={16} color={theme.colors.error} />
+                <AppIcon name="close-circle" size={16} color={theme.colors.error} />
                 <Text style={styles.dangerOutlineText}>Ausente</Text>
               </Pressable>
             </>
@@ -114,7 +123,7 @@ export function StaffQueueCard({
                 onPress={() => onCallToConsultation(appointment.id)}
                 disabled={isBusy}
               >
-                <Ionicons name="megaphone" size={16} color={theme.colors.surface} />
+                <AppIcon name="megaphone" size={16} color={theme.colors.surface} />
                 <Text style={styles.actionButtonText}>Llamar a Atención</Text>
               </Pressable>
               <Pressable
@@ -127,7 +136,7 @@ export function StaffQueueCard({
                 onPress={() => onMarkAbsent(appointment.id)}
                 disabled={isBusy}
               >
-                <Ionicons name="close-circle" size={16} color={theme.colors.error} />
+                <AppIcon name="close-circle" size={16} color={theme.colors.error} />
                 <Text style={styles.dangerOutlineText}>Ausente</Text>
               </Pressable>
             </>
@@ -144,7 +153,7 @@ export function StaffQueueCard({
               onPress={() => onFinishAttention(appointment.id)}
               disabled={isBusy}
             >
-              <Ionicons name="checkmark-circle" size={16} color={theme.colors.surface} />
+              <AppIcon name="check-circle" size={16} color={theme.colors.surface} />
               <Text style={styles.actionButtonText}>Finalizar</Text>
             </Pressable>
           ) : null}
@@ -153,6 +162,8 @@ export function StaffQueueCard({
     </View>
   );
 }
+
+const interactiveCursor = Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : {};
 
 const styles = StyleSheet.create({
   card: {
@@ -176,11 +187,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: theme.spacing.xs,
     marginBottom: theme.spacing.sm,
   },
   ticketGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: theme.spacing.sm,
   },
   ticketChip: {
@@ -205,6 +219,22 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontSize: theme.typography.bodySize,
     fontWeight: '700',
+  },
+  walkInChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#CCFBF1',
+    borderWidth: 1,
+    borderColor: '#5EEAD4',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  walkInChipText: {
+    color: '#0F766E',
+    fontSize: 11,
+    fontWeight: '800',
   },
   patientName: {
     color: theme.colors.text,
@@ -246,6 +276,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm + 2,
     alignItems: 'center',
     justifyContent: 'center',
+    ...interactiveCursor,
   },
   primaryButton: {
     backgroundColor: theme.colors.primary,
