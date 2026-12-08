@@ -5,9 +5,17 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
-import { Timestamp, doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  Timestamp,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
-import { LoginUserInput, RegisterUserInput, UserProfile } from '../types';
+import { LoginUserInput, RegisterUserInput, UserProfile, UserRole } from '../types';
 import { ClinicServiceError, OFFLINE_MUTATION_MESSAGE, mapFirestoreError } from './serviceErrors';
 
 const USERS_COLLECTION = 'users';
@@ -58,7 +66,8 @@ function mapAuthErrorCode(error: unknown): ClinicServiceError {
 }
 
 /**
- * Crea una cuenta en Firebase Authentication y registra su perfil con rol en Firestore.
+ * Crea una cuenta pública en Firebase Authentication siempre con rol 'patient'.
+ * Los roles 'staff' y 'admin' solo pueden ser asignados por un administrador.
  */
 export async function registerUser(input: RegisterUserInput): Promise<UserProfile> {
   const fullName = input.fullName.trim();
@@ -76,7 +85,7 @@ export async function registerUser(input: RegisterUserInput): Promise<UserProfil
       uid: credential.user.uid,
       fullName,
       email,
-      role: input.role,
+      role: 'patient',
       ...(input.phone?.trim() ? { phone: input.phone.trim() } : {}),
       createdAt: now,
       updatedAt: now,
@@ -89,9 +98,6 @@ export async function registerUser(input: RegisterUserInput): Promise<UserProfil
   }
 }
 
-/**
- * Inicia sesión con correo y contraseña y carga el perfil autorizado desde Firestore.
- */
 export async function loginUser(input: LoginUserInput): Promise<UserProfile> {
   const email = input.email.trim().toLowerCase();
 
@@ -110,9 +116,6 @@ export async function loginUser(input: LoginUserInput): Promise<UserProfile> {
   }
 }
 
-/**
- * Cierra la sesión activa del usuario actual.
- */
 export async function logoutUser(): Promise<void> {
   try {
     await signOut(auth);
@@ -121,9 +124,6 @@ export async function logoutUser(): Promise<void> {
   }
 }
 
-/**
- * Obtiene el perfil del usuario desde users/{uid}.
- */
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   try {
     const snapshot = await getDoc(doc(db, USERS_COLLECTION, uid));
@@ -136,9 +136,27 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   }
 }
 
-/**
- * Suscribe a los cambios de estado de autenticación de Firebase.
- */
+export async function getAllUsers(): Promise<UserProfile[]> {
+  try {
+    const snapshot = await getDocs(collection(db, USERS_COLLECTION));
+    const list = snapshot.docs.map((item) => item.data() as UserProfile);
+    return list.sort((a, b) => a.fullName.localeCompare(b.fullName));
+  } catch (error) {
+    throw mapFirestoreError(error, 'No fue posible consultar los usuarios registrados.');
+  }
+}
+
+export async function updateUserRole(uid: string, role: UserRole): Promise<void> {
+  try {
+    await updateDoc(doc(db, USERS_COLLECTION, uid), {
+      role,
+      updatedAt: Timestamp.now(),
+    });
+  } catch (error) {
+    throw mapFirestoreError(error, 'No fue posible actualizar el rol del usuario.');
+  }
+}
+
 export function subscribeToAuthState(
   callback: (user: User | null) => void
 ): () => void {

@@ -9,25 +9,21 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AppIcon } from '../../components/AppIcon';
 import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { useAuth } from '../../hooks/useAuth';
 import { theme } from '../../theme/tokens';
-import { AuthStackParamList, UserRole } from '../../types';
+import { AuthStackParamList } from '../../types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
-/**
- * Pantalla de registro con logotipo oficial y selector segmentado de rol.
- */
 export function RegisterScreen({ navigation }: Props): React.JSX.Element {
   const { register, submitting, error, clearError } = useAuth();
   const [fullName, setFullName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('patient');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleRegister = async (): Promise<void> => {
@@ -51,7 +47,7 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
       fullName: fullName.trim(),
       email: email.trim(),
       password,
-      role: selectedRole,
+      role: 'patient',
     });
   };
 
@@ -68,66 +64,24 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.title}>Crear Cuenta</Text>
+          <Text style={styles.title}>Crear Cuenta de Paciente</Text>
           <Text style={styles.subtitle}>
-            Elige tu perfil para acceder a la reserva o gestión clínica
+            Regístrate para reservar citas y seguir tu turno en tiempo real
           </Text>
+
+          <View style={styles.patientBadge}>
+            <AppIcon name="shield-check" size={16} color={theme.colors.primary} />
+            <Text style={styles.patientBadgeText}>
+              Portal exclusivo de pacientes • Cuentas clínicas asignadas por administración
+            </Text>
+          </View>
 
           {displayError ? (
             <View style={styles.errorBox}>
-              <Ionicons name="close-circle" size={18} color={theme.colors.error} />
+              <AppIcon name="close-circle" size={18} color={theme.colors.error} />
               <Text style={styles.errorText}>{displayError}</Text>
             </View>
           ) : null}
-
-          <Text style={styles.label}>Tipo de perfil</Text>
-          <View style={styles.roleSelectorRow}>
-            <Pressable
-              style={[
-                styles.roleOption,
-                selectedRole === 'patient' && styles.roleOptionActive,
-              ]}
-              onPress={() => setSelectedRole('patient')}
-              disabled={submitting}
-            >
-              <Ionicons
-                name="person"
-                size={16}
-                color={selectedRole === 'patient' ? theme.colors.surface : theme.colors.primary}
-              />
-              <Text
-                style={[
-                  styles.roleOptionText,
-                  selectedRole === 'patient' && styles.roleOptionTextActive,
-                ]}
-              >
-                Soy Paciente
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={[
-                styles.roleOption,
-                selectedRole === 'staff' && styles.roleOptionActive,
-              ]}
-              onPress={() => setSelectedRole('staff')}
-              disabled={submitting}
-            >
-              <Ionicons
-                name="medkit"
-                size={16}
-                color={selectedRole === 'staff' ? theme.colors.surface : theme.colors.primary}
-              />
-              <Text
-                style={[
-                  styles.roleOptionText,
-                  selectedRole === 'staff' && styles.roleOptionTextActive,
-                ]}
-              >
-                Personal Médico / Recepción
-              </Text>
-            </Pressable>
-          </View>
 
           <Text style={styles.label}>Nombre completo</Text>
           <TextInput
@@ -138,7 +92,7 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
               if (validationError) setValidationError(null);
             }}
             placeholder="Ej. María Fernanda López"
-            placeholderTextColor={theme.colors.text}
+            placeholderTextColor="#94A3B8"
             editable={!submitting}
           />
 
@@ -152,7 +106,7 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
               if (error) clearError();
             }}
             placeholder="ejemplo@correo.com"
-            placeholderTextColor={theme.colors.text}
+            placeholderTextColor="#94A3B8"
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
@@ -169,7 +123,7 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
               if (error) clearError();
             }}
             placeholder="Mínimo 6 caracteres"
-            placeholderTextColor={theme.colors.text}
+            placeholderTextColor="#94A3B8"
             secureTextEntry
             editable={!submitting}
           />
@@ -188,7 +142,7 @@ export function RegisterScreen({ navigation }: Props): React.JSX.Element {
             {submitting ? (
               <ActivityIndicator size="small" color={theme.colors.surface} />
             ) : (
-              <Text style={styles.primaryButtonText}>Registrarme</Text>
+              <Text style={styles.primaryButtonText}>Registrarme como Paciente</Text>
             )}
           </Pressable>
 
@@ -237,7 +191,22 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.captionSize + 1,
     opacity: 0.72,
     marginTop: 2,
+    marginBottom: theme.spacing.sm + 2,
+  },
+  patientBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#E0F2FE',
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.sm + 2,
     marginBottom: theme.spacing.md,
+  },
+  patientBadgeText: {
+    color: theme.colors.primary,
+    fontSize: 12,
+    fontWeight: '700',
+    flex: 1,
   },
   errorBox: {
     flexDirection: 'row',
@@ -262,37 +231,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: theme.spacing.xs + 2,
   },
-  roleSelectorRow: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-  },
-  roleOption: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 6,
-    borderWidth: 1.5,
-    borderColor: theme.colors.primary,
-    borderRadius: theme.radii.md,
-    paddingVertical: theme.spacing.sm + 2,
-    paddingHorizontal: theme.spacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.surface,
-  },
-  roleOptionActive: {
-    backgroundColor: theme.colors.primary,
-  },
-  roleOptionText: {
-    color: theme.colors.primary,
-    fontSize: theme.typography.captionSize,
-    fontWeight: '700',
-    textAlign: 'center',
-    flexShrink: 1,
-  },
-  roleOptionTextActive: {
-    color: theme.colors.surface,
-  },
   input: {
     backgroundColor: theme.colors.background,
     borderWidth: 1,
@@ -310,6 +248,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.md - 2,
     alignItems: 'center',
     marginTop: theme.spacing.xs,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : {}),
   },
   primaryButtonText: {
     color: theme.colors.surface,
@@ -320,6 +259,7 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.md,
     alignItems: 'center',
     paddingVertical: theme.spacing.xs,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : {}),
   },
   linkText: {
     color: theme.colors.primary,

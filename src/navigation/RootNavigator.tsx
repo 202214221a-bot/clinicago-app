@@ -7,9 +7,6 @@ import { AuthNavigator } from './AuthNavigator';
 import { PatientTabNavigator } from './PatientTabNavigator';
 import { StaffTabNavigator } from './StaffTabNavigator';
 
-/**
- * Enrutador raíz protegido por sesión y rol (patient vs staff).
- */
 export function RootNavigator(): React.JSX.Element {
   const { isAuthenticated, role, loading } = useAuth();
 
@@ -22,11 +19,13 @@ export function RootNavigator(): React.JSX.Element {
     );
   }
 
+  const isClinicalUser = role === 'staff' || role === 'admin';
+
   return (
     <NavigationContainer>
       {!isAuthenticated ? (
         <AuthNavigator />
-      ) : role === 'staff' ? (
+      ) : isClinicalUser ? (
         <StaffTabNavigator />
       ) : (
         <PatientTabNavigator />

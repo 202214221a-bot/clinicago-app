@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 
-export type UserRole = 'patient' | 'staff';
+export type UserRole = 'patient' | 'staff' | 'admin';
 
 export interface UserProfile {
   uid: string;
@@ -8,7 +8,6 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   phone?: string;
-  /** Opcional cuando el staff está vinculado a un especialista */
   specialistId?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -18,7 +17,7 @@ export interface RegisterUserInput {
   fullName: string;
   email: string;
   password: string;
-  role: UserRole;
+  role?: UserRole;
   phone?: string;
 }
 

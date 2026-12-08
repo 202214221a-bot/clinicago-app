@@ -1,11 +1,14 @@
 import {
   Timestamp,
+  addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
   query,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
@@ -94,6 +97,31 @@ export interface SyncSpecialistsResult {
   totalDemoCount: number;
 }
 
+export interface CreateSpecialistInput {
+  fullName: string;
+  specialtyLabel: string;
+  clinicRoom: string;
+  slotDurationMinutes: number;
+  startTime: string;
+  endTime: string;
+  activeDays?: number[];
+}
+
+function normalizeCategoryFromLabel(label: string): SpecialtyCategory {
+  const clean = label
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (clean.includes('odont')) return 'odontologia';
+  if (clean.includes('cardio')) return 'cardiologia';
+  if (clean.includes('pediat')) return 'pediatria';
+  if (clean.includes('dermat')) return 'dermatologia';
+  if (clean.includes('trauma')) return 'traumatologia';
+  return 'medicina_general';
+}
+
 function parseTimeToMinutes(time: string): number {
   const [hoursStr, minutesStr] = time.split(':');
   const hours = Number(hoursStr);
@@ -116,10 +144,6 @@ function getDayOfWeekFromDateString(date: string): number {
   return localDate.getDay();
 }
 
-/**
- * Genera los bloques horarios de un especialista para una fecha dada,
- * marcando disponibilidad respecto a los horarios ya reservados en clinic_queue.
- */
 export function generateTimeSlots(
   specialist: Specialist,
   date: string,
@@ -152,9 +176,6 @@ export function generateTimeSlots(
   return slots;
 }
 
-/**
- * Obtiene los especialistas activos, opcionalmente filtrados por especialidad o categoría.
- */
 export async function getActiveSpecialists(specialtyFilter?: string): Promise<Specialist[]> {
   try {
     const specialistsRef = collection(db, SPECIALISTS_COLLECTION);
@@ -180,9 +201,84 @@ export async function getActiveSpecialists(specialtyFilter?: string): Promise<Sp
   }
 }
 
-/**
- * Obtiene un especialista específico por su identificador.
- */
+export async function getAllSpecialists(): Promise<Specialist[]> {
+  try {
+    const snapshot = await getDocs(collection(db, SPECIALISTS_COLLECTION));
+    const specialists = snapshot.docs.map((item) => ({
+      ...(item.data() as Omit<Specialist, 'id'>),
+      id: item.id,
+    }));
+    return specialists.sort((a, b) => a.specialtyLabel.localeCompare(b.specialtyLabel));
+  } catch (error) {
+    throw mapFirestoreError(error, 'No fue posible consultar el catálogo médico completo.');
+  }
+}
+
+export async function createSpecialist(input: CreateSpecialistInput): Promise<Specialist> {
+  try {
+    const fullName = input.fullName.trim();
+    const specialtyLabel = input.specialtyLabel.trim();
+    const clinicRoom = input.clinicRoom.trim();
+
+    if (!fullName || !specialtyLabel || !clinicRoom) {
+      throw new Error('Completa el nombre del médico, especialidad y consultorio.');
+    }
+
+    const startMin = parseTimeToMinutes(input.startTime);
+    const endMin = parseTimeToMinutes(input.endTime);
+    if (Number.isNaN(startMin) || Number.isNaN(endMin) || endMin <= startMin) {
+      throw new Error('El horario de fin debe ser mayor al horario de inicio (formato HH:mm).');
+    }
+
+    const activeDays =
+      input.activeDays && input.activeDays.length > 0
+        ? input.activeDays
+        : [1, 2, 3, 4, 5, 6];
+
+    const newPayload: Omit<Specialist, 'id'> = {
+      fullName,
+      category: normalizeCategoryFromLabel(specialtyLabel),
+      specialtyLabel,
+      clinicRoom,
+      slotDurationMinutes: input.slotDurationMinutes > 0 ? input.slotDurationMinutes : 30,
+      workingHours: {
+        startTime: input.startTime.trim(),
+        endTime: input.endTime.trim(),
+        activeDays,
+      },
+      isActive: true,
+      createdAt: Timestamp.now(),
+    };
+
+    const createdRef = await addDoc(collection(db, SPECIALISTS_COLLECTION), newPayload);
+    return {
+      ...newPayload,
+      id: createdRef.id,
+    };
+  } catch (error) {
+    throw mapFirestoreError(error, 'No fue posible registrar al especialista.');
+  }
+}
+
+export async function toggleSpecialistActive(
+  specialistId: string,
+  isActive: boolean
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, SPECIALISTS_COLLECTION, specialistId), { isActive });
+  } catch (error) {
+    throw mapFirestoreError(error, 'No fue posible actualizar el estado del médico.');
+  }
+}
+
+export async function deleteSpecialist(specialistId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, SPECIALISTS_COLLECTION, specialistId));
+  } catch (error) {
+    throw mapFirestoreError(error, 'No fue posible eliminar el registro del médico.');
+  }
+}
+
 export async function getSpecialistById(specialistId: string): Promise<Specialist | null> {
   try {
     const snapshot = await getDoc(doc(db, SPECIALISTS_COLLECTION, specialistId));
@@ -198,10 +294,6 @@ export async function getSpecialistById(specialistId: string): Promise<Specialis
   }
 }
 
-/**
- * Sincroniza y puebla las 6 especialidades demo sin duplicar registros existentes.
- * Actualiza los IDs demo existentes para mantener datos consistentes y agrega los faltantes.
- */
 export async function syncDemoSpecialists(): Promise<SyncSpecialistsResult> {
   try {
     const existingSnap = await getDocs(collection(db, SPECIALISTS_COLLECTION));
@@ -250,9 +342,6 @@ export async function syncDemoSpecialists(): Promise<SyncSpecialistsResult> {
   }
 }
 
-/**
- * Carga inicial de especialistas de demostración únicamente cuando el catálogo está vacío.
- */
 export async function seedDefaultSpecialistsIfEmpty(): Promise<void> {
   try {
     const existing = await getDocs(collection(db, SPECIALISTS_COLLECTION));
