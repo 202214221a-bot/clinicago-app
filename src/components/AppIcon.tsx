@@ -10,6 +10,7 @@ export type AppIconName =
     | 'close'
     | 'close-circle'
     | 'doctor-plus'
+    | 'download'
     | 'eye'
     | 'eye-off'
     | 'home'
@@ -20,6 +21,7 @@ export type AppIconName =
     | 'megaphone'
     | 'pause'
     | 'play'
+    | 'printer'
     | 'search'
     | 'shield-check'
     | 'sparkles'
@@ -126,6 +128,15 @@ export function AppIcon({
                 </Svg>
             );
 
+        case 'download':
+            return (
+                <Svg width={size} height={size} viewBox="0 0 24 24">
+                    <Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" {...strokeProps} />
+                    <Polyline points="7 10 12 15 17 10" {...strokeProps} />
+                    <Line x1="12" y1="15" x2="12" y2="3" {...strokeProps} />
+                </Svg>
+            );
+
         case 'eye':
             return (
                 <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -211,6 +222,18 @@ export function AppIcon({
             return (
                 <Svg width={size} height={size} viewBox="0 0 24 24">
                     <Polyline points="7 5 19 12 7 19 7 5" {...strokeProps} />
+                </Svg>
+            );
+
+        case 'printer':
+            return (
+                <Svg width={size} height={size} viewBox="0 0 24 24">
+                    <Polyline points="6 9 6 2 18 2 18 9" {...strokeProps} />
+                    <Path
+                        d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
+                        {...strokeProps}
+                    />
+                    <Rect x="6" y="14" width="12" height="8" rx="1" {...strokeProps} />
                 </Svg>
             );
 

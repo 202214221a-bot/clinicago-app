@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   ActivityIndicator,
   Platform,
   Pressable,
@@ -14,6 +15,7 @@ import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { StaffQueueCard } from '../../components/StaffQueueCard';
 import { WaitingRoomTVModal } from '../../components/WaitingRoomTVModal';
+import { exportDailyAppointmentsCsv } from '../../utils/exportDailyReport';
 import { useAuth } from '../../hooks/useAuth';
 import { useSpecialists } from '../../hooks/useSpecialists';
 import { useStaffAgenda } from '../../hooks/useStaffAgenda';
@@ -431,6 +433,26 @@ export function StaffQueueScreen(): React.JSX.Element {
             >
               <AppIcon name="tv" size={16} color={theme.colors.surface} />
               <Text style={styles.tvLaunchButtonText}>Pantalla TV</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.exportCsvButton,
+                pressed && styles.pressed,
+              ]}
+              onPress={() => {
+                const { exportedCount } = exportDailyAppointmentsCsv(
+                  allTodayAppointments,
+                  today
+                );
+                Alert.alert(
+                  'Cierre de Jornada',
+                  `Reporte descargado (${exportedCount} registros del ${today}).`
+                );
+              }}
+            >
+              <AppIcon name="download" size={16} color={theme.colors.primary} />
+              <Text style={styles.exportCsvButtonText}>Cierre CSV</Text>
             </Pressable>
 
             {isAdmin ? (
@@ -1310,6 +1332,23 @@ const styles = StyleSheet.create({
   },
   tvLaunchButtonText: {
     color: theme.colors.surface,
+    fontSize: theme.typography.captionSize + 1,
+    fontWeight: '800',
+  },
+  exportCsvButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs + 4,
+    backgroundColor: '#F0F9FF',
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    ...interactiveCursor,
+  },
+  exportCsvButtonText: {
+    color: theme.colors.primary,
     fontSize: theme.typography.captionSize + 1,
     fontWeight: '800',
   },

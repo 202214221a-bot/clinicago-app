@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../theme/tokens';
 import { Appointment } from '../types';
+import { printAppointmentTicket } from '../utils/printTicket';
 import { AppIcon } from './AppIcon';
 import { StatusBadge } from './StatusBadge';
 
@@ -56,7 +57,20 @@ export function StaffQueueCard({
           ) : null}
         </View>
 
-        <StatusBadge status={appointment.status} />
+        <View style={styles.rightTopActions}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.printButton,
+              pressed && styles.pressed,
+            ]}
+            onPress={() => printAppointmentTicket(appointment)}
+          >
+            <AppIcon name="printer" size={14} color={theme.colors.primary} />
+            <Text style={styles.printButtonText}>Ticket</Text>
+          </Pressable>
+
+          <StatusBadge status={appointment.status} />
+        </View>
       </View>
 
       <Text style={styles.patientName}>{appointment.patientName}</Text>
@@ -196,6 +210,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: theme.spacing.sm,
+  },
+  rightTopActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs + 2,
+  },
+  printButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#F0F9FF',
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    ...interactiveCursor,
+  },
+  printButtonText: {
+    color: theme.colors.primary,
+    fontSize: 12,
+    fontWeight: '700',
   },
   ticketChip: {
     backgroundColor: theme.colors.background,
