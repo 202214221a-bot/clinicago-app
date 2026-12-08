@@ -1,8 +1,10 @@
 import {
+  GoogleAuthProvider,
   User,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
 } from 'firebase/auth';
 import {
@@ -49,6 +51,17 @@ function mapAuthErrorCode(error: unknown): ClinicServiceError {
       return new ClinicServiceError(
         'VALIDATION_ERROR',
         'La contraseña debe tener al menos 6 caracteres.'
+      );
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return new ClinicServiceError(
+        'AUTH_ERROR',
+        'Se cerró la ventana de selección de cuenta Google antes de completar el ingreso.'
+      );
+    case 'auth/popup-blocked':
+      return new ClinicServiceError(
+        'AUTH_ERROR',
+        'El navegador bloqueó la ventana emergente de Google. Permite ventanas emergentes e inténtalo de nuevo.'
       );
     case 'auth/too-many-requests':
       return new ClinicServiceError(
@@ -111,6 +124,44 @@ export async function loginUser(input: LoginUserInput): Promise<UserProfile> {
       );
     }
     return profile;
+  } catch (error) {
+    throw mapAuthErrorCode(error);
+  }
+}
+
+/**
+ * Inicia sesión con una cuenta de Google existente mediante Firebase Authentication.
+ * Si el usuario ingresa por primera vez, crea automáticamente su perfil en Firestore con rol 'patient'.
+ */
+export async function loginWithGoogle(): Promise<UserProfile> {
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    const credential = await signInWithPopup(auth, provider);
+    const existingProfile = await getUserProfile(credential.user.uid);
+
+    if (existingProfile) {
+      return existingProfile;
+    }
+
+    const now = Timestamp.now();
+    const email = (credential.user.email ?? '').trim().toLowerCase();
+    const fullName =
+      credential.user.displayName?.trim() ||
+      (email ? email.split('@')[0] : 'Paciente ClínicaGo');
+
+    const newProfile: UserProfile = {
+      uid: credential.user.uid,
+      fullName,
+      email,
+      role: 'patient',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await setDoc(doc(db, USERS_COLLECTION, credential.user.uid), newProfile);
+    return newProfile;
   } catch (error) {
     throw mapAuthErrorCode(error);
   }

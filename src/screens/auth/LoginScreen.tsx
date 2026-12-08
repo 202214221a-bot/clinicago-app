@@ -14,6 +14,7 @@ import { AppIcon } from '../../components/AppIcon';
 import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { useAuth } from '../../hooks/useAuth';
+import { loginWithGoogle } from '../../services/authService';
 import { theme } from '../../theme/tokens';
 import { AuthStackParamList } from '../../types';
 
@@ -27,6 +28,9 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [googleSubmitting, setGoogleSubmitting] = useState<boolean>(false);
+
+  const isBusy = submitting || googleSubmitting;
 
   const handleLogin = async (): Promise<void> => {
     clearError();
@@ -38,6 +42,24 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
     }
 
     await login({ email, password });
+  };
+
+  const handleGoogleLogin = async (): Promise<void> => {
+    clearError();
+    setValidationError(null);
+    setGoogleSubmitting(true);
+
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      setValidationError(
+        err instanceof Error
+          ? err.message
+          : 'No fue posible iniciar sesión con Google.'
+      );
+    } finally {
+      setGoogleSubmitting(false);
+    }
   };
 
   const displayError = validationError ?? error;
@@ -79,7 +101,7 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
-            editable={!submitting}
+            editable={!isBusy}
           />
 
           <Text style={styles.label}>Contraseña</Text>
@@ -95,24 +117,53 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
             placeholderTextColor="#94A3B8"
             secureTextEntry
             autoComplete="password"
-            editable={!submitting}
+            editable={!isBusy}
           />
 
           <Pressable
             style={({ pressed }) => [
               styles.primaryButton,
-              submitting && styles.disabledButton,
-              pressed && !submitting && styles.pressed,
+              isBusy && styles.disabledButton,
+              pressed && !isBusy && styles.pressed,
             ]}
             onPress={() => {
               void handleLogin();
             }}
-            disabled={submitting}
+            disabled={isBusy}
           >
             {submitting ? (
               <ActivityIndicator size="small" color={theme.colors.surface} />
             ) : (
               <Text style={styles.primaryButtonText}>Ingresar</Text>
+            )}
+          </Pressable>
+
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>o continúa con</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.googleButton,
+              isBusy && styles.disabledButton,
+              pressed && !isBusy && styles.pressed,
+            ]}
+            onPress={() => {
+              void handleGoogleLogin();
+            }}
+            disabled={isBusy}
+          >
+            {googleSubmitting ? (
+              <ActivityIndicator size="small" color={theme.colors.primary} />
+            ) : (
+              <View style={styles.googleButtonContent}>
+                <View style={styles.googleBadge}>
+                  <Text style={styles.googleBadgeText}>G</Text>
+                </View>
+                <Text style={styles.googleButtonText}>Continuar con Google</Text>
+              </View>
             )}
           </Pressable>
 
@@ -123,7 +174,7 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
               setValidationError(null);
               navigation.navigate('Register');
             }}
-            disabled={submitting}
+            disabled={isBusy}
           >
             <Text style={styles.linkText}>¿No tienes cuenta? Regístrate aquí</Text>
           </Pressable>
@@ -207,6 +258,56 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: theme.colors.surface,
     fontSize: theme.typography.bodySize + 1,
+    fontWeight: '700',
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#CBD5E1',
+  },
+  dividerText: {
+    color: '#64748B',
+    fontSize: theme.typography.captionSize,
+    fontWeight: '600',
+  },
+  googleButton: {
+    backgroundColor: theme.colors.background,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: theme.radii.md,
+    paddingVertical: theme.spacing.md - 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  googleButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  googleBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  googleBadgeText: {
+    color: '#EA4335',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  googleButtonText: {
+    color: theme.colors.text,
+    fontSize: theme.typography.bodySize,
     fontWeight: '700',
   },
   linkButton: {
