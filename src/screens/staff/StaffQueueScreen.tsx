@@ -13,6 +13,7 @@ import { AppIcon } from '../../components/AppIcon';
 import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { StaffQueueCard } from '../../components/StaffQueueCard';
+import { WaitingRoomTVModal } from '../../components/WaitingRoomTVModal';
 import { useAuth } from '../../hooks/useAuth';
 import { useSpecialists } from '../../hooks/useSpecialists';
 import { useStaffAgenda } from '../../hooks/useStaffAgenda';
@@ -107,6 +108,7 @@ export function StaffQueueScreen(): React.JSX.Element {
 
   // Formulario Turno Presencial (Walk-in) para Staff y Admin
   const [showWalkInForm, setShowWalkInForm] = useState<boolean>(false);
+  const [showTVDisplay, setShowTVDisplay] = useState<boolean>(false);
   const [walkInPatientName, setWalkInPatientName] = useState<string>('');
   const [walkInSpecialistId, setWalkInSpecialistId] = useState<string>('');
   const [walkInStartTime, setWalkInStartTime] = useState<string>('');
@@ -419,6 +421,16 @@ export function StaffQueueScreen(): React.JSX.Element {
               <Text style={styles.walkInButtonText}>
                 {showWalkInForm ? 'Cerrar Mostrador' : 'Turno Presencial'}
               </Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.tvLaunchButton,
+                pressed && styles.pressed,
+              ]}
+              onPress={() => setShowTVDisplay(true)}
+            >
+              <AppIcon name="tv" size={16} color={theme.colors.surface} />
+              <Text style={styles.tvLaunchButtonText}>Pantalla TV</Text>
             </Pressable>
 
             {isAdmin ? (
@@ -1205,6 +1217,13 @@ export function StaffQueueScreen(): React.JSX.Element {
           />
         ))
       )}
+      <WaitingRoomTVModal
+        visible={showTVDisplay}
+        onClose={() => setShowTVDisplay(false)}
+        appointments={allTodayAppointments}
+        specialists={specialists}
+        date={today}
+      />
     </ScreenContainer>
   );
 }
@@ -1275,6 +1294,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F766E',
   },
   walkInButtonText: {
+    color: theme.colors.surface,
+    fontSize: theme.typography.captionSize + 1,
+    fontWeight: '800',
+  },
+  tvLaunchButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs + 4,
+    backgroundColor: '#0F172A',
+    ...interactiveCursor,
+  },
+  tvLaunchButtonText: {
     color: theme.colors.surface,
     fontSize: theme.typography.captionSize + 1,
     fontWeight: '800',

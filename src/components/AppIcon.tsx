@@ -26,8 +26,10 @@ export type AppIconName =
     | 'stethoscope'
     | 'ticket'
     | 'trash'
+    | 'tv'
     | 'user'
-    | 'users';
+    | 'users'
+    | 'volume';
 
 interface AppIconProps {
     name: AppIconName;
@@ -180,6 +182,14 @@ export function AppIcon({
                 </Svg>
             );
 
+        case 'map-pin':
+            return (
+                <Svg width={size} height={size} viewBox="0 0 24 24">
+                    <Path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" {...strokeProps} />
+                    <Circle cx="12" cy="11" r="2.2" {...strokeProps} />
+                </Svg>
+            );
+
         case 'megaphone':
             return (
                 <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -264,11 +274,29 @@ export function AppIcon({
                 </Svg>
             );
 
+        case 'tv':
+            return (
+                <Svg width={size} height={size} viewBox="0 0 24 24">
+                    <Rect x="2" y="4" width="20" height="13" rx="2" {...strokeProps} />
+                    <Line x1="8" y1="21" x2="16" y2="21" {...strokeProps} />
+                    <Line x1="12" y1="17" x2="12" y2="21" {...strokeProps} />
+                </Svg>
+            );
+
         case 'user':
             return (
                 <Svg width={size} height={size} viewBox="0 0 24 24">
                     <Circle cx="12" cy="8" r="4" {...strokeProps} />
                     <Path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" {...strokeProps} />
+                </Svg>
+            );
+
+        case 'volume':
+            return (
+                <Svg width={size} height={size} viewBox="0 0 24 24">
+                    <Path d="M11 5L6 9H3v6h3l5 4V5z" {...strokeProps} />
+                    <Path d="M15.5 8.5a5 5 0 0 1 0 7" {...strokeProps} />
+                    <Path d="M18.5 5.5a9 9 0 0 1 0 13" {...strokeProps} />
                 </Svg>
             );
 
