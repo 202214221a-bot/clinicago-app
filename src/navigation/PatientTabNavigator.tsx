@@ -1,6 +1,6 @@
 import React from 'react';
-import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { AppIcon } from '../components/AppIcon';
 import { MyAppointmentsScreen } from '../screens/patient/MyAppointmentsScreen';
 import { PatientHomeScreen } from '../screens/patient/PatientHomeScreen';
 import { PatientProfileScreen } from '../screens/patient/PatientProfileScreen';
@@ -10,7 +10,7 @@ import { PatientTabParamList } from '../types';
 const Tab = createBottomTabNavigator<PatientTabParamList>();
 
 /**
- * Navegación principal por pestañas para el rol Paciente (patient) con iconografía Ionicons.
+ * Navegación principal por pestañas para el rol Paciente (patient) con iconografía SVG.
  */
 export function PatientTabNavigator(): React.JSX.Element {
   return (
@@ -29,8 +29,8 @@ export function PatientTabNavigator(): React.JSX.Element {
         options={{
           title: 'ClínicaGo',
           tabBarLabel: 'Inicio',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <AppIcon name="home" size={size} color={color} />
           ),
         }}
       />
@@ -40,12 +40,8 @@ export function PatientTabNavigator(): React.JSX.Element {
         options={{
           title: 'Mis Citas',
           tabBarLabel: 'Mis Citas',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'calendar' : 'calendar-outline'}
-              size={size}
-              color={color}
-            />
+          tabBarIcon: ({ color, size }) => (
+            <AppIcon name="calendar" size={size} color={color} />
           ),
         }}
       />
@@ -55,8 +51,8 @@ export function PatientTabNavigator(): React.JSX.Element {
         options={{
           title: 'Mi Perfil',
           tabBarLabel: 'Perfil',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <AppIcon name="user" size={size} color={color} />
           ),
         }}
       />

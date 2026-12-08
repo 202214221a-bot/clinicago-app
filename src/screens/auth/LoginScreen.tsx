@@ -9,8 +9,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AppIcon } from '../../components/AppIcon';
 import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { useAuth } from '../../hooks/useAuth';
@@ -60,7 +60,7 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
 
           {displayError ? (
             <View style={styles.errorBox}>
-              <Ionicons name="close-circle" size={18} color={theme.colors.error} />
+              <AppIcon name="close-circle" size={18} color={theme.colors.error} />
               <Text style={styles.errorText}>{displayError}</Text>
             </View>
           ) : null}
@@ -75,7 +75,7 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
               if (error) clearError();
             }}
             placeholder="ejemplo@correo.com"
-            placeholderTextColor={theme.colors.text}
+            placeholderTextColor="#94A3B8"
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
@@ -92,7 +92,7 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
               if (error) clearError();
             }}
             placeholder="Ingresa tu contraseña"
-            placeholderTextColor={theme.colors.text}
+            placeholderTextColor="#94A3B8"
             secureTextEntry
             autoComplete="password"
             editable={!submitting}

@@ -1,16 +1,17 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../components/AppIcon';
 import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { useAuth } from '../../hooks/useAuth';
 import { theme } from '../../theme/tokens';
 
 /**
- * Pantalla de perfil del personal médico o de recepción con diseño responsivo y cierre de sesión.
+ * Pantalla de perfil del personal médico, recepción o administración con cierre de sesión.
  */
 export function StaffProfileScreen(): React.JSX.Element {
   const { profile, logout, submitting, error } = useAuth();
+  const isAdmin = profile?.role === 'admin';
 
   return (
     <ScreenContainer maxWidth={500}>
@@ -21,14 +22,22 @@ export function StaffProfileScreen(): React.JSX.Element {
 
         <View style={styles.card}>
           <View style={styles.avatar}>
-            <Ionicons name="medkit" size={34} color={theme.colors.surface} />
+            <AppIcon
+              name={isAdmin ? 'shield-check' : 'stethoscope'}
+              size={34}
+              color={theme.colors.surface}
+            />
           </View>
 
           <Text style={styles.name}>{profile?.fullName ?? 'Personal Clínico'}</Text>
           <Text style={styles.email}>{profile?.email ?? ''}</Text>
 
           <View style={styles.rolePill}>
-            <Text style={styles.roleText}>Rol: Personal Médico / Recepción (staff)</Text>
+            <Text style={styles.roleText}>
+              {isAdmin
+                ? 'Rol: Administrador Clínico (admin)'
+                : 'Rol: Personal Médico / Recepción (staff)'}
+            </Text>
           </View>
         </View>
 
@@ -53,7 +62,7 @@ export function StaffProfileScreen(): React.JSX.Element {
             <ActivityIndicator size="small" color={theme.colors.surface} />
           ) : (
             <View style={styles.logoutRow}>
-              <Ionicons name="log-out-outline" size={20} color={theme.colors.surface} />
+              <AppIcon name="log-out" size={20} color={theme.colors.surface} />
               <Text style={styles.logoutText}>Cerrar Sesión</Text>
             </View>
           )}

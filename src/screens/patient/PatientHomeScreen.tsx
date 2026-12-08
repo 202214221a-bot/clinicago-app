@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../components/AppIcon';
 import { ClinicaGoLogo } from '../../components/ClinicaGoLogo';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TimeSlotButton } from '../../components/TimeSlotButton';
@@ -67,10 +67,6 @@ function extractDoctorInitials(fullName: string): string {
   return `${cleaned[0][0]}${cleaned[1][0]}`.toUpperCase();
 }
 
-/**
- * Pantalla principal del paciente: Ticket Digital en Vivo independiente por especialista,
- * filtros para las 6 especialidades médicas y reserva atómica de horarios.
- */
 export function PatientHomeScreen(): React.JSX.Element {
   const { profile } = useAuth();
   const { isOffline } = useNetworkStatus();
@@ -109,7 +105,6 @@ export function PatientHomeScreen(): React.JSX.Element {
     clearError: clearBookingError,
   } = useAvailableSlots(selectedSpecialist, selectedDate);
 
-  // Seleccionar automáticamente el primer especialista disponible al cambiar el filtro
   useEffect(() => {
     if (specialists.length === 0) {
       setSelectedSpecialist(null);
@@ -127,7 +122,6 @@ export function PatientHomeScreen(): React.JSX.Element {
     }
   }, [specialists, selectedSpecialist]);
 
-  // Limpiar bloque elegido si deja de estar disponible en tiempo real
   useEffect(() => {
     if (!selectedSlot) {
       return;
@@ -228,7 +222,7 @@ export function PatientHomeScreen(): React.JSX.Element {
           ) : null}
           {ticketError ? (
             <View style={styles.errorBox}>
-              <Ionicons name="close-circle" size={18} color={theme.colors.error} />
+              <AppIcon name="close-circle" size={18} color={theme.colors.error} />
               <Text style={styles.errorText}>{ticketError}</Text>
             </View>
           ) : null}
@@ -236,7 +230,7 @@ export function PatientHomeScreen(): React.JSX.Element {
       ) : (
         <View style={styles.quickActionCard}>
           <View style={styles.quickActionHeader}>
-            <Ionicons name="medkit" size={20} color={theme.colors.primary} />
+            <AppIcon name="stethoscope" size={20} color={theme.colors.primary} />
             <Text style={styles.quickActionTitle}>Sin cita activa para hoy</Text>
           </View>
           <Text style={styles.quickActionSubtitle}>
@@ -245,7 +239,6 @@ export function PatientHomeScreen(): React.JSX.Element {
         </View>
       )}
 
-      {/* Filtros horizontales tipo píldora para las 6 especialidades */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>1. Especialidad médica</Text>
         <ScrollView
@@ -293,7 +286,6 @@ export function PatientHomeScreen(): React.JSX.Element {
         </ScrollView>
       </View>
 
-      {/* Tarjetas ejecutivas de especialistas */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>2. Especialista disponible</Text>
         {loadingSpecialists ? (
@@ -303,7 +295,7 @@ export function PatientHomeScreen(): React.JSX.Element {
           </View>
         ) : specialistsError ? (
           <View style={styles.errorBox}>
-            <Ionicons name="close-circle" size={18} color={theme.colors.error} />
+            <AppIcon name="close-circle" size={18} color={theme.colors.error} />
             <View style={styles.flex}>
               <Text style={styles.errorText}>{specialistsError}</Text>
               <Pressable
@@ -319,7 +311,7 @@ export function PatientHomeScreen(): React.JSX.Element {
         ) : specialists.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>
-              No hay especialistas activos en esta especialidad. Un usuario de recepción puede cargar el catálogo demo desde el Panel Clínico.
+              No hay especialistas activos en esta especialidad. Un administrador puede habilitar especialistas desde el Panel Clínico.
             </Text>
           </View>
         ) : (
@@ -357,18 +349,18 @@ export function PatientHomeScreen(): React.JSX.Element {
                     <View style={styles.specialistHeader}>
                       <Text style={styles.specialistName}>{specialist.fullName}</Text>
                       <View style={styles.categoryBadge}>
-                        <Ionicons name="medical" size={11} color={theme.colors.surface} />
+                        <AppIcon name="stethoscope" size={11} color={theme.colors.surface} />
                         <Text style={styles.categoryBadgeText}>{specialist.specialtyLabel}</Text>
                       </View>
                     </View>
 
                     <View style={styles.metaLine}>
-                      <Ionicons name="location-outline" size={14} color={theme.colors.primary} />
+                      <AppIcon name="map-pin" size={14} color={theme.colors.primary} />
                       <Text style={styles.specialistMeta}>{specialist.clinicRoom}</Text>
                     </View>
 
                     <View style={styles.metaLine}>
-                      <Ionicons name="time-outline" size={14} color={theme.colors.primary} />
+                      <AppIcon name="clock" size={14} color={theme.colors.primary} />
                       <Text style={styles.specialistSchedule}>
                         {specialist.workingHours.startTime} - {specialist.workingHours.endTime} •{' '}
                         {specialist.slotDurationMinutes} min
@@ -382,7 +374,6 @@ export function PatientHomeScreen(): React.JSX.Element {
         )}
       </View>
 
-      {/* Fecha y cuadrícula de horarios */}
       {selectedSpecialist ? (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>3. Fecha y horario de consulta</Text>
@@ -443,14 +434,14 @@ export function PatientHomeScreen(): React.JSX.Element {
 
           {bookingError ? (
             <View style={styles.errorBox}>
-              <Ionicons name="close-circle" size={18} color={theme.colors.error} />
+              <AppIcon name="close-circle" size={18} color={theme.colors.error} />
               <Text style={styles.errorText}>{bookingError}</Text>
             </View>
           ) : null}
 
           {bookingSuccessMessage ? (
             <View style={styles.successBox}>
-              <Ionicons name="checkmark-circle" size={20} color={theme.colors.surface} />
+              <AppIcon name="check-circle" size={20} color={theme.colors.surface} />
               <Text style={styles.successText}>{bookingSuccessMessage}</Text>
             </View>
           ) : null}

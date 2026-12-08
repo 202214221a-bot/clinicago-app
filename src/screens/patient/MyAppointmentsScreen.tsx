@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../components/AppIcon';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
@@ -15,10 +15,6 @@ import { usePatientHistory } from '../../hooks/useVirtualQueue';
 import { theme } from '../../theme/tokens';
 import { Appointment } from '../../types';
 
-/**
- * Pantalla de citas activas e historial del paciente.
- * Permite cancelar citas programadas liberando el bloque horario en tiempo real.
- */
 export function MyAppointmentsScreen(): React.JSX.Element {
   const { isOffline } = useNetworkStatus();
   const {
@@ -67,17 +63,17 @@ export function MyAppointmentsScreen(): React.JSX.Element {
         <Text style={styles.specialistName}>{item.specialistName}</Text>
 
         <View style={styles.metaRow}>
-          <Ionicons name="medical" size={14} color={theme.colors.primary} />
+          <AppIcon name="stethoscope" size={14} color={theme.colors.primary} />
           <Text style={styles.metaText}>{item.specialtyLabel}</Text>
         </View>
 
         <View style={styles.metaRow}>
-          <Ionicons name="location-outline" size={14} color={theme.colors.primary} />
+          <AppIcon name="map-pin" size={14} color={theme.colors.primary} />
           <Text style={styles.metaText}>{item.clinicRoom}</Text>
         </View>
 
         <View style={styles.metaRow}>
-          <Ionicons name="time-outline" size={14} color={theme.colors.primary} />
+          <AppIcon name="clock" size={14} color={theme.colors.primary} />
           <Text style={styles.metaText}>
             {item.date} • {item.startTime} - {item.endTime}
           </Text>
@@ -122,7 +118,7 @@ export function MyAppointmentsScreen(): React.JSX.Element {
               disabled={isOffline || isCancelling}
               onPress={() => setConfirmingId(item.id)}
             >
-              <Ionicons name="close-circle-outline" size={17} color={theme.colors.error} />
+              <AppIcon name="close-circle" size={17} color={theme.colors.error} />
               <Text style={styles.cancelButtonText}>Cancelar Cita</Text>
             </Pressable>
           )
@@ -135,7 +131,7 @@ export function MyAppointmentsScreen(): React.JSX.Element {
     <ScreenContainer maxWidth={500} scrollable={false}>
       {error ? (
         <View style={styles.errorBox}>
-          <Ionicons name="close-circle" size={18} color={theme.colors.error} />
+          <AppIcon name="close-circle" size={18} color={theme.colors.error} />
           <Text style={styles.errorText}>{error}</Text>
         </View>
       ) : null}
@@ -149,7 +145,7 @@ export function MyAppointmentsScreen(): React.JSX.Element {
         }
         ListEmptyComponent={
           <View style={styles.emptyCard}>
-            <Ionicons name="calendar-outline" size={40} color={theme.colors.primary} />
+            <AppIcon name="calendar" size={40} color={theme.colors.primary} />
             <Text style={styles.emptyTitle}>Aún no tienes citas registradas</Text>
             <Text style={styles.emptySubtitle}>
               Cuando reserves un horario desde la pestaña Inicio, tus citas aparecerán aquí en tiempo real.
@@ -209,8 +205,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.error,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
-    marginHorizontal: theme.spacing.md,
-    marginTop: theme.spacing.md,
+    margin: theme.spacing.md,
   },
   errorText: {
     color: theme.colors.error,
@@ -222,79 +217,76 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     padding: theme.spacing.md,
-    marginBottom: theme.spacing.sm + 4,
-    borderWidth: 1,
-    borderColor: theme.colors.webBackdrop,
+    marginBottom: theme.spacing.md,
     shadowColor: theme.colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
-    shadowRadius: 6,
+    shadowRadius: 8,
     elevation: 2,
+    gap: theme.spacing.xs + 2,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: theme.spacing.sm,
+    marginBottom: 4,
   },
   ticketBadge: {
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
+    backgroundColor: '#E0F2FE',
     borderRadius: theme.radii.sm,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   ticketCode: {
     color: theme.colors.primary,
-    fontSize: theme.typography.bodySize + 1,
+    fontSize: theme.typography.bodySize,
     fontWeight: '800',
   },
   specialistName: {
     color: theme.colors.text,
     fontSize: theme.typography.subtitleSize,
-    fontWeight: '700',
-    marginBottom: 4,
+    fontWeight: '800',
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 2,
   },
   metaText: {
     color: theme.colors.text,
-    fontSize: theme.typography.bodySize - 1,
+    fontSize: theme.typography.captionSize + 1,
     opacity: 0.82,
+    fontWeight: '600',
   },
   cancelButton: {
-    marginTop: theme.spacing.md,
+    marginTop: theme.spacing.sm,
     flexDirection: 'row',
-    gap: 6,
-    borderRadius: theme.radii.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.error,
-    paddingVertical: theme.spacing.sm + 2,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: theme.colors.error,
+    borderRadius: theme.radii.md,
+    paddingVertical: theme.spacing.sm,
   },
   cancelButtonText: {
     color: theme.colors.error,
-    fontSize: theme.typography.bodySize,
+    fontSize: theme.typography.captionSize + 1,
     fontWeight: '700',
   },
   confirmBox: {
-    marginTop: theme.spacing.md,
+    marginTop: theme.spacing.sm,
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: theme.colors.error,
-    borderRadius: theme.radii.sm,
+    borderColor: '#FECACA',
+    borderRadius: theme.radii.md,
     padding: theme.spacing.sm + 2,
+    gap: theme.spacing.xs + 2,
   },
   confirmText: {
     color: theme.colors.text,
     fontSize: theme.typography.captionSize + 1,
     fontWeight: '600',
-    marginBottom: theme.spacing.sm,
   },
   confirmRow: {
     flexDirection: 'row',
@@ -303,20 +295,21 @@ const styles = StyleSheet.create({
   keepButton: {
     flex: 1,
     borderWidth: 1,
-    borderColor: theme.colors.primary,
+    borderColor: '#CBD5E1',
+    backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.sm,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: 6,
     alignItems: 'center',
   },
   keepText: {
-    color: theme.colors.primary,
+    color: theme.colors.text,
     fontWeight: '700',
   },
   confirmCancelButton: {
     flex: 1,
     backgroundColor: theme.colors.error,
     borderRadius: theme.radii.sm,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: 6,
     alignItems: 'center',
   },
   confirmCancelText: {
