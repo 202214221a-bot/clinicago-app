@@ -134,38 +134,38 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
             {submitting ? (
               <ActivityIndicator size="small" color={theme.colors.surface} />
             ) : (
-              <Text style={styles.primaryButtonText}>Ingresar</Text>
+              <Text style={styles.primaryButtonText}>INICIAR SESIÓN</Text>
             )}
           </Pressable>
 
+          {/* Divisor estilo "─── o ───" */}
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>o continúa con</Text>
+            <Text style={styles.dividerText}>o</Text>
             <View style={styles.dividerLine} />
           </View>
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.googleButton,
-              isBusy && styles.disabledButton,
-              pressed && !isBusy && styles.pressed,
-            ]}
-            onPress={() => {
-              void handleGoogleLogin();
-            }}
-            disabled={isBusy}
-          >
-            {googleSubmitting ? (
-              <ActivityIndicator size="small" color={theme.colors.primary} />
-            ) : (
-              <View style={styles.googleButtonContent}>
-                <View style={styles.googleBadge}>
-                  <Text style={styles.googleBadgeText}>G</Text>
-                </View>
-                <Text style={styles.googleButtonText}>Continuar con Google</Text>
-              </View>
-            )}
-          </Pressable>
+          {/* Botón cuadrado/redondeado centrado solo con Google */}
+          <View style={styles.socialRow}>
+            <Pressable
+              accessibilityLabel="Iniciar sesión con Google"
+              style={({ pressed }) => [
+                styles.googleIconBox,
+                isBusy && styles.disabledButton,
+                pressed && !isBusy && styles.pressed,
+              ]}
+              onPress={() => {
+                void handleGoogleLogin();
+              }}
+              disabled={isBusy}
+            >
+              {googleSubmitting ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : (
+                <AppIcon name="google" size={26} />
+              )}
+            </Pressable>
+          </View>
 
           <Pressable
             style={styles.linkButton}
@@ -176,7 +176,7 @@ export function LoginScreen({ navigation }: Props): React.JSX.Element {
             }}
             disabled={isBusy}
           >
-            <Text style={styles.linkText}>¿No tienes cuenta? Regístrate aquí</Text>
+            <Text style={styles.linkText}>¿No tienes una cuenta? Regístrate aquí</Text>
           </Pressable>
         </View>
       </ScreenContainer>
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: theme.colors.background,
     borderWidth: 1,
-    borderColor: theme.colors.primary,
+    borderColor: '#CBD5E1',
     borderRadius: theme.radii.md,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm + 4,
@@ -259,56 +259,39 @@ const styles = StyleSheet.create({
     color: theme.colors.surface,
     fontSize: theme.typography.bodySize + 1,
     fontWeight: '700',
+    letterSpacing: 0.5,
   },
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: theme.spacing.md,
-    gap: theme.spacing.sm,
+    marginVertical: theme.spacing.md + 2,
+    gap: theme.spacing.md,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#CBD5E1',
+    backgroundColor: '#E2E8F0',
   },
   dividerText: {
-    color: '#64748B',
-    fontSize: theme.typography.captionSize,
-    fontWeight: '600',
-  },
-  googleButton: {
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: theme.radii.md,
-    paddingVertical: theme.spacing.md - 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  googleButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-  },
-  googleBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  googleBadgeText: {
-    color: '#EA4335',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  googleButtonText: {
-    color: theme.colors.text,
+    color: '#334155',
     fontSize: theme.typography.bodySize,
     fontWeight: '700',
+  },
+  socialRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: theme.spacing.xs,
+  },
+  googleIconBox: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   linkButton: {
     marginTop: theme.spacing.md,
